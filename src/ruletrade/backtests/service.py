@@ -51,7 +51,7 @@ def _plan_source_ids(plan: LeanPlan) -> frozenset[str]:
         if is_dataclass(value):
             for item in fields(value):
                 child = getattr(value, item.name)
-                if item.name in {
+                if (item.name.endswith("_component_id") or item.name in {
                     "id",
                     "component_id",
                     "semantic_id",
@@ -61,7 +61,7 @@ def _plan_source_ids(plan: LeanPlan) -> frozenset[str]:
                     "rank_component_id",
                     "selection_component_id",
                     "allocation_component_id",
-                } and isinstance(child, str):
+                }) and isinstance(child, str):
                     result.add(child)
                 visit(child)
         elif isinstance(value, (tuple, list, set, frozenset)):

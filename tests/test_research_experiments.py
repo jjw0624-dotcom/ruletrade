@@ -376,6 +376,38 @@ def test_forward_snapshots_remain_pinned_and_refresh_idempotently(tmp_path: Path
     )
 
 
+def test_forward_activation_waits_for_post_activation_observation(tmp_path: Path) -> None:
+    _base, revision, runner, service = _setup(tmp_path / "ruletrade.sqlite3")
+    current = [datetime(2024, 1, 10, tzinfo=UTC)]
+    service._clock = lambda: current[0]
+    service._id_factory = iter(["experiment-forward", "candidate-forward-1"]).__next__
+
+    activated = service.create_forward(
+        revision.id,
+        CreateForwardExperimentRequest(
+            name="Paper from activation",
+            start_date="2024-01-10",
+            initial_cash="100000",
+            dataset_id="filter-synthetic",
+        ),
+    )
+    same_day = service.refresh_forward(activated.experiment.id)
+    current[0] = datetime(2024, 1, 11, tzinfo=UTC)
+    first_observation = service.refresh_forward(activated.experiment.id)
+
+    assert activated.latest_run is None
+    assert activated.experiment.candidates == ()
+    assert same_day.latest_run is None
+    assert same_day.experiment.candidates == ()
+    assert runner.calls == 1
+    assert first_observation.latest_run is not None
+    assert first_observation.latest_run.run_config.start_date.isoformat() == "2024-01-10"
+    assert first_observation.latest_run.run_config.end_date.isoformat() == "2024-01-11"
+    assert [item.parameters for item in first_observation.experiment.candidates] == [
+        {"as_of": "2024-01-11"}
+    ]
+
+
 def test_forward_api_activates_and_refreshes_same_experiment(tmp_path: Path) -> None:
     _base, revision, _runner, service = _setup(tmp_path / "ruletrade.sqlite3")
     current = [datetime(2024, 1, 10, tzinfo=UTC)]

@@ -5,7 +5,9 @@ from collections.abc import Callable
 import pytest
 
 import ruletrade.strategy.v2.bridge as lowering
+from ruletrade.backtests.service import _plan_source_ids
 from ruletrade.compiler.lean.codegen import generate_csharp
+from ruletrade.strategy.v2.authoring import ProgramStrategyTemplateRequest, create_program_strategy_template
 from ruletrade.strategy.v2.corpus import (
     composable_semantic_execution_strategy,
     composable_split_execution_strategy,
@@ -66,6 +68,20 @@ def test_selection_fallback_preserves_v2_semantic_addresses_and_evidence() -> No
     fallback_mutation = source.index('new List<string> { "TLT" }')
     assert selection_evidence < fallback_mutation
     assert "private void QueueEvent0()\n    {\n        if (IsWarmingUp) return;" in source
+
+
+def test_program_template_evidence_components_are_recognized_as_plan_sources() -> None:
+    strategy = create_program_strategy_template(
+        ProgramStrategyTemplateRequest(name="Growth and defensive", starting_point="sleeves")
+    )
+    plan = lowering.compile_v2_strategy_to_lean_plan(strategy)
+
+    source_ids = _plan_source_ids(plan)
+
+    assert {
+        "growth-selection-eligibility",
+        "growth-selection-fallback",
+    } <= source_ids
 
 
 def test_weighted_score_preserves_v2_score_and_allocation_addresses() -> None:

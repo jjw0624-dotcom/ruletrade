@@ -1,9 +1,12 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
 const output = `${root}build/browser-acceptance`;
 await mkdir(output, { recursive: true });
+const chromeUserDataDir = await mkdtemp(join(tmpdir(), "ruletrade-browser-acceptance-"));
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitFor(url, attempts = 80) {
@@ -14,9 +17,22 @@ async function waitFor(url, attempts = 80) {
   throw new Error(`Timed out waiting for ${url}`);
 }
 
+async function stopProcess(child) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  child.kill("SIGTERM");
+  const exited = await Promise.race([
+    new Promise((resolve) => child.once("exit", () => resolve(true))),
+    sleep(5000).then(() => false),
+  ]);
+  if (!exited && child.exitCode === null && child.signalCode === null) {
+    child.kill("SIGKILL");
+    await new Promise((resolve) => child.once("exit", resolve));
+  }
+}
+
 const vite = spawn("npm", ["--prefix", `${root}frontend`, "run", "dev", "--", "--host", "127.0.0.1", "--port", "4173"], { stdio: "inherit" });
 const chromeBinary = process.env.CHROME_BIN ?? "google-chrome";
-const chrome = spawn(chromeBinary, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--remote-debugging-port=9222", "--user-data-dir=/tmp/ruletrade-browser-acceptance", "about:blank"], { stdio: "inherit" });
+const chrome = spawn(chromeBinary, ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--remote-debugging-port=9222", `--user-data-dir=${chromeUserDataDir}`, "about:blank"], { stdio: "inherit" });
 
 let socket;
 try {
@@ -491,5 +507,7 @@ try {
   await writeFile(`${output}/browser-trace.json`, JSON.stringify(trace, null, 2));
   console.log(`Browser acceptance passed; artifacts: ${output}`);
 } finally {
-  socket?.close(); vite.kill("SIGTERM"); chrome.kill("SIGTERM");
+  socket?.close();
+  await Promise.all([stopProcess(vite), stopProcess(chrome)]);
+  await rm(chromeUserDataDir, { recursive: true, force: true });
 }

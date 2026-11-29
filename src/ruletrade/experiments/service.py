@@ -364,7 +364,7 @@ class ResearchExperimentService:
             raise InvalidExperimentSpecError("Forward start date cannot be in the future.")
         experiment_id = self._id_factory()
         now = self._clock()
-        candidate = ExperimentCandidateRecord(
+        candidate = None if request.start_date == as_of else ExperimentCandidateRecord(
             id=self._id_factory(),
             experiment_id=experiment_id,
             ordinal=1,
@@ -379,10 +379,12 @@ class ResearchExperimentService:
             kind=ResearchExperimentKind.FORWARD,
             name=request.name,
             spec=request.model_dump(mode="json"),
-            candidates=(candidate,),
+            candidates=() if candidate is None else (candidate,),
             created_at=now,
         )
         self.repository.create(experiment)
+        if candidate is None:
+            return ForwardExperimentExecution(experiment=experiment, latest_run=None)
         run = self._execute_forward_candidate(experiment, candidate, as_of)
         return ForwardExperimentExecution(
             experiment=self.repository.get(experiment.id), latest_run=run
@@ -393,16 +395,19 @@ class ResearchExperimentService:
         if experiment.kind != ResearchExperimentKind.FORWARD:
             raise InvalidExperimentSpecError("Only a Forward experiment can be refreshed.")
         as_of = self._clock().date()
-        latest = experiment.candidates[-1]
-        if latest.parameters.get("as_of") == as_of.isoformat():
-            if latest.run_id is None:
-                raise InvalidExperimentSpecError("Latest Forward snapshot has no attached Run.")
-            return ForwardExperimentExecution(
-                experiment=experiment, latest_run=self.runs.get_run(latest.run_id)
-            )
         start_date = experiment.spec.get("start_date")
         if start_date is None or str(start_date) > as_of.isoformat():
             raise InvalidExperimentSpecError("Forward start date cannot be in the future.")
+        if not experiment.candidates and str(start_date) == as_of.isoformat():
+            return ForwardExperimentExecution(experiment=experiment, latest_run=None)
+        if experiment.candidates:
+            latest = experiment.candidates[-1]
+            if latest.parameters.get("as_of") == as_of.isoformat():
+                if latest.run_id is None:
+                    raise InvalidExperimentSpecError("Latest Forward snapshot has no attached Run.")
+                return ForwardExperimentExecution(
+                    experiment=experiment, latest_run=self.runs.get_run(latest.run_id)
+                )
         revision = self.strategies.get_revision_by_id(experiment.revision_id)
         if not isinstance(revision.canonical_strategy, CanonicalStrategyV2):
             raise InvalidExperimentSpecError("Forward requires a V2 Strategy Revision.")
@@ -411,8 +416,8 @@ class ResearchExperimentService:
             experiment_id=experiment.id,
             ordinal=len(experiment.candidates) + 1,
             parameters={"as_of": as_of.isoformat()},
-            canonical_strategy=experiment.candidates[0].canonical_strategy,
-            source_hash=experiment.candidates[0].source_hash,
+            canonical_strategy=revision.canonical_strategy,
+            source_hash=revision.source_hash,
             created_at=self._clock(),
         )
         self.repository.add_candidate(candidate)

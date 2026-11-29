@@ -114,7 +114,7 @@ class HiddenExperimentExecution(ExperimentModel):
 
 class ForwardExperimentExecution(ExperimentModel):
     experiment: ResearchExperimentRecord
-    latest_run: BacktestRunRecord
+    latest_run: BacktestRunRecord | None
 
 
 class TestExperimentExecution(ExperimentModel):
