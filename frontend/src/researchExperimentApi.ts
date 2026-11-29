@@ -73,7 +73,7 @@ export interface HiddenExperimentExecution {
 
 export interface ForwardExperimentExecution {
   experiment: ResearchExperimentRecord;
-  latest_run: BacktestRunRecord;
+  latest_run: BacktestRunRecord | null;
 }
 
 export interface CreateForwardExperimentRequest {
