@@ -67,6 +67,6 @@ export function BuilderResetCanvas({ canonical, dirty, status, message, onHome, 
             : <><h2>Portfolio</h2><p>The root object for capital routing. Canvas fields are read-only in this reset slice.</p></>}
       </aside>
     </div>
-    {testPanel && <section className="builder-reset-test-panel"><button type="button" aria-label="Close Quick Test" onClick={onCloseTestPanel}>×</button>{testPanel}</section>}
+    {testPanel && <section className="builder-reset-test-panel quick-test-dashboard"><button type="button" aria-label="Close Quick Test" onClick={onCloseTestPanel}>×</button>{testPanel}</section>}
   </section>;
 }
