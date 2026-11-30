@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from hashlib import sha256
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 from statistics import pstdev
@@ -24,6 +25,7 @@ from ruletrade.strategy.v2.models import (
     NotConditionV2,
     NOfMConditionV2,
     ProgramStatementV2,
+    RandomSelectionStatementV2,
     ScoreValueV2,
     RememberedValueV2,
     RememberValueStatementV2,
@@ -649,6 +651,37 @@ class _Runtime:
             f"eligible={','.join(eligible)}; selected={','.join(selected)}",
         ))
 
+    def random_selection(self, statement: RandomSelectionStatementV2) -> None:
+        if not self.clock_due(statement.clock_id):
+            self.evidence.append(ProgramDecisionEvidence(
+                statement.semantic_id, "random_selection", "not_due",
+                f"seed={statement.seed}; redraw={statement.redraw_scope}",
+            ))
+            return
+        members = tuple(sorted(self.members(statement.universe_id)))
+        if len(members) < statement.count and statement.shortage_policy == "require_full":
+            selected: tuple[str, ...] = ()
+            outcome = "incomplete"
+        else:
+            token = (
+                "strategy" if statement.redraw_scope == "per_strategy" else
+                f"schedule:{statement.clock_id or 'always'}:{self.cutoff}" if statement.redraw_scope == "per_schedule" else
+                f"evaluation:{self.snapshot.snapshot_id}:{self.cutoff}"
+            )
+            ordered = sorted(
+                members,
+                key=lambda symbol: sha256(
+                    f"{statement.seed}:{token}:{symbol}".encode("utf-8")
+                ).hexdigest(),
+            )
+            selected = tuple(ordered[:statement.count])
+            outcome = "selected"
+        self.selections[statement.output_id] = selected
+        self.evidence.append(ProgramDecisionEvidence(
+            statement.semantic_id, "random_selection", outcome,
+            f"seed={statement.seed}; redraw={statement.redraw_scope}; selected={','.join(selected)}",
+        ))
+
     def buy(self, statement: BuyStatementV2) -> None:
         if not self.clock_due(statement.clock_id):
             self.evidence.append(ProgramDecisionEvidence(
@@ -796,6 +829,8 @@ class _Runtime:
         for statement in statements:
             if isinstance(statement, SelectionStatementV2):
                 self.selection(statement)
+            elif isinstance(statement, RandomSelectionStatementV2):
+                self.random_selection(statement)
             elif isinstance(statement, BuyStatementV2):
                 self.buy(statement)
             elif isinstance(statement, AllocationStatementV2):
@@ -998,3 +1033,4 @@ def execute_program_v2(
         value_observations=tuple(runtime.observations),
         order_intents=tuple(runtime.orders),
     )
+

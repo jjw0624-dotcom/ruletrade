@@ -51,6 +51,7 @@ from ruletrade.strategy.v2.models import (
     GuardedAllocationStatementV2,
     OverrideRuleV2,
     ProgramClockV2,
+    RandomSelectionStatementV2,
     ScoreTermV2,
     ScoreValueV2,
     SelectionStatementV2,
@@ -250,6 +251,53 @@ def test_cross_sectional_rank_percentile_quantile_bucket_and_score_are_determini
         )
         outcome = execute_program_v2(candidate_program, snapshot(), cutoff_index=2)
         assert outcome.selection_outputs["chosen"][:2] == ("QQQ", "VGT")
+
+
+def test_seeded_random_selection_replays_and_emits_visible_evidence() -> None:
+    random_pick = RandomSelectionStatementV2(
+        semantic_id="random-two",
+        universe_id="growth",
+        output_id="chosen",
+        count=2,
+        seed=42,
+        redraw_scope="per_schedule",
+        shortage_policy="require_full",
+        clock_id="daily-close",
+    )
+    core = program(random_pick, equal_selection_allocation())
+    first = execute_program_v2(core, snapshot(), cutoff_index=2)
+    replay = execute_program_v2(core, snapshot(), cutoff_index=2)
+    assert first.selection_outputs["chosen"] == replay.selection_outputs["chosen"]
+    assert len(first.selection_outputs["chosen"]) == 2
+    evidence = next(item for item in first.evidence if item.kind == "random_selection")
+    assert "seed=42" in evidence.detail
+    assert "redraw=per_schedule" in evidence.detail
+
+
+def test_seeded_random_selection_lowers_to_lean_random_node() -> None:
+    core = program(
+        RandomSelectionStatementV2(
+            semantic_id="random-two", universe_id="growth", output_id="chosen",
+            count=2, seed=42, redraw_scope="per_schedule", clock_id="daily-close",
+        ),
+        equal_selection_allocation(),
+    )
+    canonical = CanonicalStrategyV2(
+        semantic_profile="profile-a/daily-compositional-core@1",
+        metadata=StrategyMetadata(name="Seeded random"),
+        definitions=StrategyDefinitionsV2(
+            asset_sets=(AssetSetDefinition(id="growth-assets", assets=["QQQ", "VGT", "SOXX"]),),
+            groups=(GroupDefinition(id="growth", name="Growth", asset_set_ref="growth-assets"),),
+            asset_axis=Axis(name="asset", domain_id="growth"),
+        ),
+        operator_lock={"compare": "1"},
+        program=core,
+    )
+    plan = compile_v2_strategy_to_lean_plan(canonical)
+    assert len(plan.random_selections) == 1
+    assert plan.random_selections[0].count == 2
+    assert plan.random_selections[0].resample == "per_event"
+    assert '"seed":42' in plan.random_selections[0].parameter_bindings_json
 
 
 def test_event_rising_edge_and_event_relative_reference_use_exact_anchor() -> None:
@@ -1195,3 +1243,4 @@ def test_ranking_ties_use_stable_identity_independent_of_direction() -> None:
             output_id=f"tied-output-{direction}",
         )), tied, cutoff_index=1)
         assert result.selection_outputs[f"tied-output-{direction}"] == ("QQQ", "VGT")
+

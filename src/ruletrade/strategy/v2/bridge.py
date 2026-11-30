@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from dataclasses import replace
 from decimal import Decimal
+import json
 
 from ruletrade.compiler.pipeline import compile_strategy_to_lean_plan
 from ruletrade.compiler.lean.plan import (
-    LeanDailyEvent, LeanComparison, LeanMomentumSelection, LeanMonthlyEvent,
+    LeanDailyEvent, LeanComparison, LeanMomentumSelection, LeanMonthlyEvent, LeanRandomSelection,
     LeanOnDataExecution, LeanOrderAction, LeanPlan, LeanRebalance, LeanScoreTerm, LeanSubscription,
     LeanTargetSleeve, LeanTemporalAction,
     LeanTemporalAllocationLeg,
@@ -59,6 +60,7 @@ from ruletrade.strategy.v2.models import (
     RememberValueStatementV2,
     NotConditionV2,
     ProgramStatementV2,
+    RandomSelectionStatementV2,
     ScoreValueV2,
     SelectionStatementV2,
     StateConditionV2,
@@ -901,14 +903,14 @@ def _compile_static_program(strategy: CanonicalStrategyV2) -> LeanPlan | None:
     )
     if not top_level:
         return None
-    allowed = (SelectionStatementV2, AllocationStatementV2, ConditionalStatementV2)
+    allowed = (SelectionStatementV2, RandomSelectionStatementV2, AllocationStatementV2, ConditionalStatementV2)
     if any(not isinstance(item, allowed) for item in top_level):
         return None
 
     flattened = _program_statements(top_level)
-    if any(not isinstance(item, (SelectionStatementV2, AllocationStatementV2, ConditionalStatementV2)) for item in flattened):
+    if any(not isinstance(item, allowed) for item in flattened):
         return None
-    selection_statements = tuple(item for item in flattened if isinstance(item, SelectionStatementV2))
+    selection_statements = tuple(item for item in flattened if isinstance(item, (SelectionStatementV2, RandomSelectionStatementV2)))
     selection_by_output = {item.output_id: item for item in selection_statements}
     if len(selection_by_output) != len(selection_statements):
         raise V2LoweringError("Program Selection outputs must be unique")
@@ -916,8 +918,28 @@ def _compile_static_program(strategy: CanonicalStrategyV2) -> LeanPlan | None:
     groups = {item.id: item for item in strategy.definitions.groups}
     asset_sets = {item.id: tuple(item.assets) for item in strategy.definitions.asset_sets}
     selections: dict[str, LeanMomentumSelection] = {}
+    random_selections: dict[str, LeanRandomSelection] = {}
     symbols: set[str] = set()
     for statement in selection_statements:
+        if isinstance(statement, RandomSelectionStatementV2):
+            group = groups.get(statement.universe_id)
+            universe = asset_sets.get(group.asset_set_ref, ()) if group is not None else ()
+            if not universe:
+                raise V2LoweringError(f"Random Selection {statement.semantic_id!r} requires a non-empty Group")
+            random_selections[statement.semantic_id] = LeanRandomSelection(
+                id=statement.semantic_id,
+                component_id=statement.semantic_id,
+                symbols=universe,
+                count=statement.count,
+                resample=("per_event" if statement.redraw_scope == "per_schedule" else "once"),
+                parameter_bindings_json=json.dumps({
+                    "seed": statement.seed,
+                    "redraw_scope": statement.redraw_scope,
+                    "shortage_policy": statement.shortage_policy,
+                }, sort_keys=True, separators=(",", ":")),
+            )
+            symbols.update(universe)
+            continue
         selection = statement.selection
         group = groups.get(selection.universe_id)
         universe = asset_sets.get(group.asset_set_ref, ()) if group is not None else ()
@@ -976,10 +998,14 @@ def _compile_static_program(strategy: CanonicalStrategyV2) -> LeanPlan | None:
                 statement = selection_by_output.get(target.ref)
                 if statement is None:
                     raise V2LoweringError(f"Investment references unknown Subgroup {target.ref!r}")
-                selection_id = statement.selection.semantic_id
-                local_symbols = selections[selection_id].symbols
-                if statement.selection.fallback_asset:
-                    fallback = (statement.selection.fallback_asset,)
+                selection_id = statement.semantic_id
+                if isinstance(statement, RandomSelectionStatementV2):
+                    local_symbols = random_selections[selection_id].symbols
+                else:
+                    selection_id = statement.selection.semantic_id
+                    local_symbols = selections[selection_id].symbols
+                    if statement.selection.fallback_asset:
+                        fallback = (statement.selection.fallback_asset,)
             else:
                 raise V2LoweringError(f"Program target {target.kind!r} has no maintained static lowering")
             if not local_symbols:
@@ -1043,7 +1069,7 @@ def _compile_static_program(strategy: CanonicalStrategyV2) -> LeanPlan | None:
         for sleeve_id in rebalance.sleeve_ids + rebalance.otherwise_sleeve_ids
         if sleeves[sleeve_id].selection_id is not None
     }
-    declared = set(selections)
+    declared = set(selections) | set(random_selections)
     if referenced != declared:
         missing = sorted(declared - referenced)
         raise V2LoweringError(f"Selection outputs have no Investment: {', '.join(missing)}")
@@ -1067,7 +1093,7 @@ def _compile_static_program(strategy: CanonicalStrategyV2) -> LeanPlan | None:
     return normalize_lean_plan(LeanPlan(
         strategy_identity=semantic_content_hash(strategy.model_dump(mode="json")),
         subscriptions=tuple(LeanSubscription(symbol=item) for item in sorted(symbols)),
-        random_selections=(), target_sleeves=tuple(sleeves.values()),
+        random_selections=tuple(random_selections.values()), target_sleeves=tuple(sleeves.values()),
         rebalances=tuple(rebalances),
         monthly_events=(LeanMonthlyEvent(day=1, boundary="end", **event_kwargs),) if clock.timeframe == "monthly" else (),
         daily_events=(LeanDailyEvent(**event_kwargs),) if clock.timeframe == "daily" else (),
@@ -1242,3 +1268,4 @@ def _lean_score_value(score: ScoreValueV2) -> LeanValue:
         clamp_min=score.clamp_min,
         clamp_max=score.clamp_max,
     )
+

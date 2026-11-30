@@ -27,6 +27,7 @@ from ruletrade.strategy.v2.models import (
     EventStatementV2,
     GuardedAllocationStatementV2,
     ProgramStatementV2,
+    RandomSelectionStatementV2,
     ScoreValueV2,
     SelectionStatementV2,
     SemanticProgramV2,
@@ -370,6 +371,15 @@ def validate_program_v2(program: SemanticProgramV2) -> tuple[SemanticDiagnostic,
                         "Selection ranking must yield one comparable scalar per Candidate.",
                     ))
             return available_outputs | {statement.output_id}
+        if isinstance(statement, RandomSelectionStatementV2):
+            clock_ref(statement.clock_id, f"{path}.clock_id")
+            if statement.output_id in declared_selection_outputs:
+                diagnostics.append(SemanticDiagnostic(
+                    "duplicate_selection_output", f"{path}.output_id",
+                    "Selection output ids must be unique in Program order.",
+                ))
+            declared_selection_outputs.add(statement.output_id)
+            return available_outputs | {statement.output_id}
         if isinstance(statement, BuyStatementV2):
             clock_ref(statement.clock_id, f"{path}.clock_id")
             if statement.target.kind == "selection" and statement.target.ref not in available_outputs:
@@ -610,3 +620,4 @@ def classify_corpus_case(
         case_id, CorpusDisposition.REPRESENTABLE,
         "All required semantics map to explicit Program Core nodes.",
     )
+
