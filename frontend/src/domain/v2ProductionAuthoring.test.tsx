@@ -187,7 +187,9 @@ describe("mounted v2 production editor", () => {
     />);
     expect(markup).not.toContain("builder-adapter");
     expect(markup).toContain('data-production-builder-shell="true"');
-    expect(markup).toContain("Subgroup · Selected Growth");
+    expect(markup).toContain('data-builder-generation="canvas-v1"');
+    expect(markup).toContain("Choose 2 assets");
+    expect(markup).toContain("Group · 3 assets");
     expect(markup).not.toContain('aria-label="Semantic Inspector"');
     expect(markup).not.toContain("Event semantics");
     expect(markup).not.toContain("State semantics");
@@ -290,8 +292,9 @@ describe("mounted v2 production editor", () => {
     const markup = renderToStaticMarkup(<V2StrategyEditor persisted={{ ...detail, current_revision: { ...detail.current_revision, canonical_strategy: blank } }} onHome={() => undefined} />);
     expect(projectProgramBlocky(blank).some((item) => item.role === "trigger")).toBe(false);
     expect(markup).toContain("Portfolio");
-    expect(markup).toContain("Structure");
-    expect(markup).toContain("Add");
+    expect(markup).toContain('aria-label="Object library"');
+    expect(markup).toContain('aria-label="Strategy canvas"');
+    expect(markup).toContain('aria-label="Inspector"');
     expect(markup).not.toContain("Start building your strategy");
     expect(markup).not.toContain("initial-retain-allocation");
     expect(markup).not.toContain("Allocate equally");

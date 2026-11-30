@@ -6,6 +6,7 @@ import { isDailyValue, type CanonicalStrategyV2, type ConditionV2, type ProgramS
 import { describeConditionV2, describeProgramStatement, describeValueV2 } from "../domain/v2Semantics";
 import type { V2ExecutionCapability } from "../v2ExecutionApi";
 import { StrategyBuilderWorkspace, type ProgramBuilderView } from "./StrategyBuilderWorkspace";
+import { BuilderResetCanvas } from "./BuilderResetCanvas";
 import { WorkspaceLeftPanel, type BuilderLibraryObject, type ProductAddAction, type ProductStructureNode } from "./WorkspaceLeftPanel";
 import { V2ConditionComposer, V2ConditionDraftComposer, V2ProgramValueComposer } from "./V2SemanticComposer";
 import { ProgramBlockyProjection, type NativeBlockyHistory } from "./ProductBlockyProjection";
@@ -606,8 +607,9 @@ function Inspector({ strategy, statement, apply, working }: { strategy: Canonica
   return <div className="semantic-inspector-content"><h2>{describeProgramStatement(statement)}</h2></div>;
 }
 
-export function SemanticProgramBuilderAdapter({ canonical, dirty, status, message, onHome, apply, save, undo, redo, canUndo, canRedo, working, run, prepareTest, executionCapability, revisionContext = null, onOpenLatestRun, testPanel = null, testPanelId, testPanelBookmark, retainTestPanel = false, onCloseTestPanel = () => undefined, initialView = "blocky", workingDraft: suppliedWorkingDraft, onWorkingDraftChange }: {
+export function SemanticProgramBuilderAdapter({ canonical, dirty, status, message, onHome, apply, save, undo, redo, canUndo, canRedo, working, run, prepareTest, executionCapability, revisionContext = null, onOpenLatestRun, testPanel = null, testPanelId, testPanelBookmark, retainTestPanel = false, onCloseTestPanel = () => undefined, initialView = "blocky", workingDraft: suppliedWorkingDraft, onWorkingDraftChange, resetCanvas = false }: {
   canonical: CanonicalStrategyV2; dirty: boolean; status: "saved" | "updating" | "invalid" | "unfinished"; message: string;
+  resetCanvas?: boolean;
   onHome: () => void; apply: (operation: V2AuthoringOperation) => void; save: () => void;
   undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean; working: (unfinished: boolean) => void;
   run: () => void; prepareTest?: (operation: V2AuthoringOperation | null) => void; executionCapability: V2ExecutionCapability | null;
@@ -622,7 +624,8 @@ export function SemanticProgramBuilderAdapter({ canonical, dirty, status, messag
   workingDraft?: ProgramWorkingDraft;
   onWorkingDraftChange?: (draft: ProgramWorkingDraft) => void;
 }) {
-  const [view, setView] = useState<ProgramBuilderView>(initialView);
+  if (resetCanvas) return <BuilderResetCanvas canonical={canonical} dirty={dirty} status={status} message={message} onHome={onHome} save={save} undo={undo} redo={redo} canUndo={canUndo} canRedo={canRedo} run={run} testPanel={testPanel} onCloseTestPanel={onCloseTestPanel} />;
+    const [view, setView] = useState<ProgramBuilderView>(initialView);
   const roots = useMemo(() => visibleRoots(canonical), [canonical]);
   const all = useMemo(() => flatten(roots), [roots]);
   const productStatements = useMemo(() => all.filter((item) => item.kind !== "unresolved"), [all]);

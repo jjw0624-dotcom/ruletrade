@@ -1221,3 +1221,33 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .problem-card-grid .problem-number { grid-row: auto; }
   .problem-card-grid footer { grid-column: 1; }
 }
+
+
+/* Builder Canvas v1: intentionally independent from legacy Flow/Blockly layout. */
+.builder-reset-shell { height: 100vh; display: grid; grid-template-rows: 72px minmax(0, 1fr); color: #14231d; background: #f5f7f5; overflow: hidden; }
+.builder-reset-toolbar { display: grid; grid-template-columns: auto minmax(220px, 1fr) auto auto; align-items: center; gap: 18px; padding: 10px 20px; border-bottom: 1px solid #d7ded9; background: #fff; z-index: 3; }
+.builder-reset-identity { display: flex; flex-direction: column; min-width: 0; text-align: center; }
+.builder-reset-identity strong { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.builder-reset-identity small { color: #758179; }
+.builder-reset-history, .builder-reset-actions { display: flex; gap: 8px; }
+.builder-reset-body { min-height: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr) 320px; }
+.builder-reset-library, .builder-reset-inspector { padding: 24px 20px; overflow: auto; background: #fff; }
+.builder-reset-library { border-right: 1px solid #d7ded9; }
+.builder-reset-inspector { border-left: 1px solid #d7ded9; }
+.builder-reset-library h2, .builder-reset-inspector h2 { margin: 8px 0 12px; }
+.reset-library-item { width: 100%; display: flex; justify-content: space-between; margin-top: 10px; padding: 14px; border: 1px solid #d7ded9; border-radius: 10px; background: #f8faf8; text-align: left; }
+.builder-reset-canvas { position: relative; min-width: 0; overflow: auto; padding: 64px; background-color: #f8faf8; }
+.builder-reset-canvas-grid { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(#ced8d1 1px, transparent 1px); background-size: 20px 20px; }
+.reset-canvas-card { position: relative; width: 220px; min-height: 88px; display: flex; flex-direction: column; justify-content: center; gap: 7px; padding: 16px 18px; border: 1px solid #aebdb4; border-radius: 12px; background: #fff; box-shadow: 0 4px 14px rgba(15, 55, 38, .06); text-align: left; }
+.reset-canvas-card.portfolio { margin: 0 auto 64px; border-color: #1d7251; }
+.reset-canvas-card.selected { outline: 3px solid rgba(38, 132, 92, .22); border-color: #176b4a; }
+.reset-canvas-card span { font-weight: 750; }
+.reset-canvas-card small { color: #6c7a72; }
+.builder-reset-object-row { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; }
+.builder-reset-empty { position: relative; max-width: 480px; margin: 80px auto; padding: 28px; border: 1px dashed #aebdb4; border-radius: 14px; background: rgba(255,255,255,.86); text-align: center; }
+.builder-reset-inspector dl div { display: grid; gap: 4px; margin-top: 18px; }
+.builder-reset-inspector dt { color: #758179; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.builder-reset-inspector dd { margin: 0; overflow-wrap: anywhere; }
+.builder-reset-test-panel { position: fixed; inset: 88px 24px 24px auto; width: min(520px, calc(100vw - 48px)); padding: 22px; overflow: auto; border: 1px solid #cfd8d2; border-radius: 16px; background: #fff; box-shadow: 0 18px 60px rgba(9, 39, 27, .2); z-index: 10; }
+.builder-reset-test-panel > button { float: right; }
+@media (max-width: 1000px) { .builder-reset-body { grid-template-columns: 210px minmax(0,1fr); } .builder-reset-inspector { position: absolute; right: 0; top: 72px; bottom: 0; width: 300px; box-shadow: -12px 0 32px rgba(10,40,28,.12); } }

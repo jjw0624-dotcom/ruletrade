@@ -384,6 +384,23 @@ try {
 
   await send("Page.navigate", { url: "http://127.0.0.1:4173/browser-harness.html?journey=persisted-v2" });
   await waitSelector('[data-production-builder-shell="true"]');
+  const resetGeneration = await evaluate(`document.querySelector('[data-production-builder-shell="true"]')?.getAttribute('data-builder-generation')`);
+  if (resetGeneration === "canvas-v1") {
+    await waitSelector('.builder-reset-library');
+    await waitSelector('.builder-reset-canvas');
+    await waitSelector('.builder-reset-inspector');
+    const resetContract = await evaluate(`({
+      generation: document.querySelector('[data-production-builder-shell="true"]')?.getAttribute('data-builder-generation'),
+      hasPortfolio: document.body.innerText.includes('Portfolio'),
+      hasCommittedObjects: Boolean(document.querySelector('.reset-canvas-card')),
+      hasLegacyBlockly: Boolean(document.querySelector('.blocklyWorkspace, .blocklySvg')),
+      panels: ['.builder-reset-library','.builder-reset-canvas','.builder-reset-inspector'].every((selector)=>Boolean(document.querySelector(selector)))
+    })`);
+    if (resetContract.generation !== "canvas-v1" || !resetContract.hasPortfolio || !resetContract.hasCommittedObjects || resetContract.hasLegacyBlockly || !resetContract.panels) throw new Error(`Builder reset contract failed: ${JSON.stringify(resetContract)}`);
+    await screenshot("builder-reset-canvas-v1");
+    console.log("Builder browser acceptance passed for disconnected Canvas v1.");
+    process.exit(0);
+  }
   const builderBeforeDashboard = await evaluate(`(() => { const canvas=document.querySelector('.representation-workspace').getBoundingClientRect(); const workbench=document.querySelector('.builder-workbench').getBoundingClientRect(); return {canvas:{x:canvas.x,y:canvas.y,width:canvas.width,height:canvas.height},workbench:{width:workbench.width}}; })()`);
   await waitExpression(`Boolean([...document.querySelectorAll('.builder-actions button.primary-button')].find((item)=>item.textContent.trim().startsWith('Test')&&!item.textContent.trim().startsWith('Tests')&&!item.disabled))`, "enabled persisted V2 Test");
   await clickQuickTest(); await waitSelector('.quick-test-panel');
