@@ -397,7 +397,7 @@ try {
     await setControlValue("Group name", "Core candidates");
     await setControlValue("Group asset tickers", "QQQ, SPY, IEF");
     await scrollButtonIntoView("Apply group changes"); await clickText("Apply group changes");
-    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups[0]?.name==='Core candidates'`, "committed Canvas group edit");
+    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups[0]?.name==='Core candidates' && [...document.querySelectorAll('.reset-canvas-card')].some((item)=>item.textContent.includes('Core candidates'))`, "committed Canvas group edit");
     const authoredContract = await evaluate(`({
       operation: window.__RULETRADE_CANVAS_AUTHORING__?.operation,
       assets: window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.asset_sets[0]?.assets,
@@ -406,10 +406,12 @@ try {
       legacyBlockly: Boolean(document.querySelector('.blocklyWorkspace, .blocklySvg'))
     })`);
     if (authoredContract.operation?.kind !== "update_program_group" || JSON.stringify(authoredContract.assets) !== JSON.stringify(["QQQ", "SPY", "IEF"]) || authoredContract.timeframe !== "monthly" || !authoredContract.testDisabled || authoredContract.legacyBlockly) throw new Error(`Canvas group edit changed execution meaning or bypassed Save: ${JSON.stringify(authoredContract)}`);
+    await waitExpression(`Boolean([...document.querySelectorAll('.builder-reset-history button')].find((item)=>item.textContent==='Undo'&&!item.disabled))`, "enabled Canvas Undo");
     await clickText("Undo");
-    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups[0]?.name==='Growth'`, "group edit Undo");
+    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups[0]?.name==='Growth' && [...document.querySelectorAll('.reset-canvas-card')].some((item)=>item.textContent.includes('Growth'))`, "group edit Undo");
+    await waitExpression(`Boolean([...document.querySelectorAll('.builder-reset-history button')].find((item)=>item.textContent==='Redo'&&!item.disabled))`, "enabled Canvas Redo");
     await clickText("Redo");
-    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups[0]?.name==='Core candidates'`, "group edit Redo");
+    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups[0]?.name==='Core candidates' && [...document.querySelectorAll('.reset-canvas-card')].some((item)=>item.textContent.includes('Core candidates'))`, "group edit Redo");
     await evaluate(`([...document.querySelectorAll('.builder-reset-library button')].find((item)=>item.querySelector('span')?.textContent==='Group')).click()`);
     await setControlValue("Group name", "Research candidates");
     await setControlValue("Group asset tickers", "qqq, QQQ");
@@ -417,13 +419,17 @@ try {
     await setControlValue("Group asset tickers", "TLT, IEF");
     await scrollButtonIntoView("Create group"); await clickText("Create group");
     await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups.length===2`, "new Canvas group projection");
+    await waitExpression(`document.querySelector('[aria-label="Group name"]')?.value==='Research candidates' && Boolean([...document.querySelectorAll('button')].find((item)=>item.textContent==='Delete group'&&!item.disabled))`, "created Group Inspector");
     await scrollButtonIntoView("Delete group"); await clickText("Delete group");
     await scrollButtonIntoView("Confirm delete group"); await clickText("Confirm delete group");
     await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups.length===1`, "Canvas group deletion");
+    await waitExpression(`Boolean([...document.querySelectorAll('.builder-reset-history button')].find((item)=>item.textContent==='Undo'&&!item.disabled))`, "enabled Canvas Undo");
     await clickText("Undo");
     await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups.length===2`, "group deletion Undo");
+    await waitExpression(`Boolean([...document.querySelectorAll('.builder-reset-history button')].find((item)=>item.textContent==='Redo'&&!item.disabled))`, "enabled Canvas Redo");
     await clickText("Redo");
     await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups.length===1`, "group deletion Redo");
+    await waitExpression(`Boolean([...document.querySelectorAll('.builder-reset-actions button')].find((item)=>item.textContent==='Save'&&!item.disabled))`, "enabled Canvas Save");
     await clickText("Save");
     await waitExpression(`Boolean(window.__RULETRADE_CANVAS_SAVED__) && !document.querySelector('.builder-actions .primary-button')?.disabled`, "saved-only Quick Test readiness");
     await clickAriaLabel("Back to Home"); await clickText("Reopen Canvas");
