@@ -59,6 +59,7 @@ export function describeConditionV2(condition: ConditionV2): string {
 
 export function describeProgramStatement(statement: ProgramStatementV2): string {
   if (statement.kind === "select") return `Choose ${statement.selection.count} assets`;
+  if (statement.kind === "random_select") return `Randomly choose ${statement.count} assets · seed ${statement.seed} · ${statement.redraw_scope.replaceAll("_", " ")}`;
   if (statement.kind === "allocate") return statement.method === "equal" ? "Allocate equally" : `Allocate · ${statement.method.replace("_", " ")}`;
   if (statement.kind === "buy") return statement.amount.kind === "units_each"
     ? `Buy ${statement.amount.units} unit${statement.amount.units === 1 ? "" : "s"} each · ${statement.target.ref}`
@@ -70,3 +71,4 @@ export function describeProgramStatement(statement: ProgramStatementV2): string 
   if (statement.kind === "guarded_allocation") return statement.overrides.length ? `Allocation behavior · ${statement.overrides.length} priority overrides` : "Allocation fallback behavior";
   return `Needs definition: ${statement.source_text}`;
 }
+
