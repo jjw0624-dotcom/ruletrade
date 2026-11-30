@@ -118,6 +118,39 @@ export function compileActiveVisualGraph(draft: ProgramWorkingDraft, canonical?:
   const suffix = graph.rootId.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "graph";
   let selectionStatement: SelectionStatementV2 | null = null;
 
+  if (action?.definitionId === "rebalance" && target?.definitionId === "random-select-assets") {
+    const source = childAt(target.id, "ASSETS");
+    const countBlock = childAt(target.id, "COUNT");
+    const groupRef = source?.definitionId === "group-reference"
+      ? source.objectRef ?? String(source.fieldValues?.REFERENCE ?? "") : "";
+    const group = canonical?.definitions.groups.find((item) => item.id === groupRef);
+    const assetSet = group && canonical?.definitions.asset_sets.find((item) => item.id === group.asset_set_ref);
+    const count = Number(countBlock?.fieldValues?.VALUE ?? countBlock?.fieldValues?.NUM ?? Number.NaN);
+    const seed = Number(target.fieldValues?.SEED ?? Number.NaN);
+    const redrawRaw = String(target.fieldValues?.REDRAW ?? "PER_EVALUATION");
+    const redrawScope = redrawRaw === "PER_STRATEGY" ? "per_strategy" as const
+      : redrawRaw === "PER_SCHEDULE" ? "per_schedule" as const : "per_evaluation" as const;
+    const weightBlock = childAt(action.id, "WEIGHT");
+    const weightPercent = Number(weightBlock?.fieldValues?.VALUE ?? weightBlock?.fieldValues?.NUM ?? Number.NaN);
+    if (!canonical?.program || !group || !assetSet?.assets.length || !Number.isInteger(count) || count < 1 || count > assetSet.assets.length || !Number.isInteger(seed) || seed < 0 || weightBlock?.definitionId !== "percentage" || weightPercent !== 100 || !timeframe) {
+      return { status: "unsupported", operation: null, productMessage: "Random N requires a non-empty Group, a valid count, a non-negative whole-number seed, and a 100% rebalance.", rootId: graph.rootId };
+    }
+    const clock = canonical.program.clocks.find((item) => item.timeframe === timeframe && item.boundary === "close" && item.completed_only);
+    if (!clock) return { status: "unsupported", operation: null, productMessage: `Add a completed ${timeframe}-close clock before testing Random N.`, rootId: graph.rootId };
+    const outputId = `blocky-random-output-${suffix}`;
+    const randomId = `blocky-random-${suffix}`;
+    const allocationId = `blocky-random-allocation-${suffix}`;
+    const retained = canonical.program.statements.filter((item) => ![randomId, allocationId].includes(item.semantic_id));
+    return {
+      status: "ready", rootId: graph.rootId,
+      productMessage: `Randomly choose ${count} of ${group.name} with seed ${seed}; redraw ${redrawScope.replaceAll("_", " ")}.`,
+      operation: { kind: "set_semantic_program", program: { ...canonical.program, statements: [...retained,
+        { kind: "random_select", semantic_id: randomId, universe_id: group.id, output_id: outputId, count, seed, redraw_scope: redrawScope, shortage_policy: "require_full", clock_id: clock.id },
+        { kind: "allocate", semantic_id: allocationId, method: "equal", legs: [{ semantic_id: `${allocationId}-leg`, target: { semantic_id: `${allocationId}-target`, kind: "selection", ref: outputId }, weight: null }], clock_id: clock.id, minimum_weight: null, maximum_weight: null, cash_remainder_asset: null },
+      ] } },
+    };
+  }
+
   if (action?.definitionId === "invest" && target && ["filter-assets", "top-n-assets"].includes(target.definitionId)) {
     const choose = target.definitionId === "top-n-assets" ? target : null;
     const chooseInput = choose ? childAt(choose.id, "ASSETS") : target;
@@ -306,3 +339,4 @@ export function compileActiveVisualGraph(draft: ProgramWorkingDraft, canonical?:
     operation: { kind: "set_program_investment", semantic_id: `blocky-investment-${suffix}`, target_kind: "group", target_ref: group.id, internal_allocation: "equal", clock_id: clock.id },
   };
 }
+
