@@ -74,7 +74,7 @@ try {
     await send("Input.dispatchMouseEvent", { type: "mousePressed", x: point.x, y: point.y, button: "left", clickCount: 1 });
     await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: point.x, y: point.y, button: "left", clickCount: 1 });
   };
-  const setControlValue = async (label, value) => evaluate(`(() => { const item=document.querySelector('[aria-label='+CSS.escape(${JSON.stringify(label)})+']'); if(!item) throw new Error('Missing control: '+${JSON.stringify(label)}); const prototype=item instanceof HTMLSelectElement?HTMLSelectElement.prototype:HTMLInputElement.prototype; const setter=Object.getOwnPropertyDescriptor(prototype,'value').set; setter.call(item,${JSON.stringify(value)}); item.dispatchEvent(new Event('input',{bubbles:true})); item.dispatchEvent(new Event('change',{bubbles:true})); return item.value; })()`);
+  const setControlValue = async (label, value) => evaluate(`(() => { const item=document.querySelector('[aria-label='+CSS.escape(${JSON.stringify(label)})+']'); if(!item) throw new Error('Missing control: '+${JSON.stringify(label)}); const prototype=item instanceof HTMLSelectElement?HTMLSelectElement.prototype:item instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype; const setter=Object.getOwnPropertyDescriptor(prototype,'value').set; setter.call(item,${JSON.stringify(value)}); item.dispatchEvent(new Event('input',{bubbles:true})); item.dispatchEvent(new Event('change',{bubbles:true})); return item.value; })()`);
   const scrollButtonIntoView = async (label) => evaluate(`(() => { const item=[...document.querySelectorAll('button')].reverse().find((button)=>button.textContent.trim()===${JSON.stringify(label)}&&!button.disabled); if(!item) throw new Error('Missing enabled button: '+${JSON.stringify(label)}); item.scrollIntoView({block:'center',inline:'center'}); return true; })()`);
   const clickBlocklyCategory = async (label) => {
     const point = await evaluate(`(() => { const row=[...document.querySelectorAll('.blocklyToolboxCategory')].find((item)=>item.textContent.trim()===${JSON.stringify(label)}); if(!row) throw new Error('Missing Blockly category: '+${JSON.stringify(label)}); const rect=row.getBoundingClientRect(); return {x:rect.x+rect.width/2,y:rect.y+rect.height/2}; })()`);
@@ -393,20 +393,49 @@ try {
     })`);
     if (resetContract.generation !== "canvas-v1" || !resetContract.hasPortfolio || !resetContract.hasCommittedObjects || resetContract.hasLegacyBlockly || !resetContract.panels) throw new Error(`Builder reset contract failed: ${JSON.stringify(resetContract)}`);
     await evaluate(`([...document.querySelectorAll('.reset-canvas-card')].find((item)=>item.textContent.includes('QQQ')))?.click()`);
-    await waitSelector('[aria-label="Asset ticker"]');
-    await setControlValue("Asset ticker", "SPY");
-    await setControlValue("Rebalance timeframe", "daily");
-    await clickText("Apply changes");
-    await waitExpression(`(window.__RULETRADE_BROWSER_REQUESTS__??[]).some((item)=>item.url==='/api/v2/canonical/authoring/apply'&&item.method==='POST')`, "Canvas semantic authoring request");
+    await waitSelector('[aria-label="Group name"]');
+    await setControlValue("Group name", "Core candidates");
+    await setControlValue("Group asset tickers", "QQQ, SPY, IEF");
+    await clickText("Apply group changes");
+    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups[0]?.name==='Core candidates'`, "committed Canvas group edit");
     const authoredContract = await evaluate(`({
-      asset: document.querySelector('[aria-label="Asset ticker"]')?.value,
-      timeframe: document.querySelector('[aria-label="Rebalance timeframe"]')?.value,
-      requested: (window.__RULETRADE_BROWSER_REQUESTS__??[]).some((item)=>item.url==='/api/v2/canonical/authoring/apply'&&item.method==='POST'),
+      operation: window.__RULETRADE_CANVAS_AUTHORING__?.operation,
+      assets: window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.asset_sets[0]?.assets,
+      timeframe: window.__RULETRADE_CANVAS_AUTHORING__?.strategy.program.clocks[0]?.timeframe,
+      testDisabled: document.querySelector('.builder-actions .primary-button')?.disabled,
       legacyBlockly: Boolean(document.querySelector('.blocklyWorkspace, .blocklySvg'))
     })`);
-    if (authoredContract.asset !== "SPY" || authoredContract.timeframe !== "daily" || !authoredContract.requested || authoredContract.legacyBlockly) throw new Error(`Canvas authoring contract failed: ${JSON.stringify(authoredContract)}`);
-    await screenshot("builder-canvas-v1-single-asset-edit");
-    console.log("Builder browser acceptance passed for Canvas v1 single-asset authoring.");
+    if (authoredContract.operation?.kind !== "update_program_group" || JSON.stringify(authoredContract.assets) !== JSON.stringify(["QQQ", "SPY", "IEF"]) || authoredContract.timeframe !== "monthly" || !authoredContract.testDisabled || authoredContract.legacyBlockly) throw new Error(`Canvas group edit changed execution meaning or bypassed Save: ${JSON.stringify(authoredContract)}`);
+    await clickText("Undo");
+    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups[0]?.name==='Growth'`, "group edit Undo");
+    await clickText("Redo");
+    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups[0]?.name==='Core candidates'`, "group edit Redo");
+    await evaluate(`([...document.querySelectorAll('.builder-reset-library button')].find((item)=>item.querySelector('span')?.textContent==='Group')).click()`);
+    await setControlValue("Group name", "Research candidates");
+    await setControlValue("Group asset tickers", "qqq, QQQ");
+    await waitExpression(`document.querySelector('[role="alert"]')?.textContent.includes('more than once') && document.querySelector('button[type="submit"]')?.disabled`, "duplicate ticker rejection");
+    await setControlValue("Group asset tickers", "TLT, IEF");
+    await clickText("Create group");
+    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups.length===2`, "new Canvas group projection");
+    await clickText("Delete group"); await clickText("Confirm delete group");
+    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups.length===1`, "Canvas group deletion");
+    await clickText("Undo");
+    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups.length===2`, "group deletion Undo");
+    await clickText("Redo");
+    await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups.length===1`, "group deletion Redo");
+    await clickText("Save");
+    await waitExpression(`Boolean(window.__RULETRADE_CANVAS_SAVED__) && !document.querySelector('.builder-actions .primary-button')?.disabled`, "saved-only Quick Test readiness");
+    await clickAriaLabel("Back to Home"); await clickText("Reopen Canvas");
+    await waitSelector('[data-production-builder-shell="true"]');
+    await evaluate(`([...document.querySelectorAll('.reset-canvas-card')].find((item)=>item.textContent.includes('Core candidates'))).click()`);
+    await waitSelector('[aria-label="Group asset tickers"]');
+    const reopened = await evaluate(`({name:document.querySelector('[aria-label="Group name"]')?.value,assets:document.querySelector('[aria-label="Group asset tickers"]')?.value})`);
+    if (reopened.name !== "Core candidates" || reopened.assets !== "QQQ, SPY, IEF") throw new Error(`Canvas group save/reopen failed: ${JSON.stringify(reopened)}`);
+    await clickText("Inspector");
+    await waitExpression(`!document.querySelector('.builder-reset-inspector')`, "collapsed Canvas Inspector");
+    await clickText("Inspector"); await waitSelector('[aria-label="Group editor"]');
+    await screenshot("builder-canvas-v1-group-edit");
+    console.log("Builder browser acceptance passed for Canvas group create/edit/delete, validation, Undo/Redo and save/reopen.");
     process.exit(0);
   }
   const builderBeforeDashboard = await evaluate(`(() => { const canvas=document.querySelector('.representation-workspace').getBoundingClientRect(); const workbench=document.querySelector('.builder-workbench').getBoundingClientRect(); return {canvas:{x:canvas.x,y:canvas.y,width:canvas.width,height:canvas.height},workbench:{width:workbench.width}}; })()`);
