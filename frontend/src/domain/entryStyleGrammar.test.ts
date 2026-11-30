@@ -23,10 +23,11 @@ describe("Entry-style visual grammar", () => {
   });
 
   it("keeps undefined runtime behavior draftable but non-executable", () => {
-    for (const id of ["repeat-while", "wait", "random-value", "send-signal", "create-function", "import-function" , "random-select-assets", "random-filter-assets"]) {
+    for (const id of ["repeat-while", "wait", "random-value", "send-signal", "create-function", "import-function", "random-filter-assets"]) {
       expect(entryBlockDefinition(id)?.execution).toBe("draft_only");
     }
     expect(entryBlockDefinition("filter-assets")?.execution).toBe("verified");
+    expect(entryBlockDefinition("random-select-assets")?.execution).toBe("verified");
     expect(entryBlockDefinition("top-n-assets")?.execution).toBe("verified");
     expect(entryBlockDefinition("trailing-return")?.execution).toBe("verified");
   });
@@ -42,3 +43,4 @@ describe("Entry-style visual grammar", () => {
     expect(validEntryBlockConnection("invest", "TARGET", "filter-assets")).toBe(true);
   });
 });
+
