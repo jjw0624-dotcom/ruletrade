@@ -17,6 +17,18 @@ async function waitFor(url, attempts = 80) {
   throw new Error(`Timed out waiting for ${url}`);
 }
 
+async function removeChromeProfile(path) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    try {
+      await rm(chromeUserDataDir, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (attempt === 7 || !["ENOTEMPTY", "EBUSY", "EPERM"].includes(error?.code)) throw error;
+      await sleep(250 * (attempt + 1));
+    }
+  }
+}
+
 async function stopProcess(child) {
   if (child.exitCode !== null || child.signalCode !== null) return;
   child.kill("SIGTERM");
@@ -333,13 +345,13 @@ try {
   await screenshot("catalog-mvp-created-saved-and-executed");
   await clickAriaLabel("Close Quick Test Dashboard");
   const builderActions = await evaluate(`([...document.querySelectorAll('.builder-actions button')].map((item)=>item.textContent.trim()))`);
-  if (builderActions.some((label) => ["Research", "Detail BT", "Hidden BT", "Tests", "Forward"].includes(label))) throw new Error(`Builder leaked durable evaluation tools: ${JSON.stringify(builderActions)}`);
+  if (builderActions.some((label) => ["Research", "Detail BT", "Detailed BT", "Hidden BT", "Tests", "Forward"].includes(label))) throw new Error(`Builder leaked durable evaluation tools: ${JSON.stringify(builderActions)}`);
   await clickAriaLabel("Back to Home");
   await waitSelector('[aria-label="Strategy detail"]');
   await clickText("Research");
   await waitSelector('.research-portfolio[aria-labelledby="strategy-research-title"]');
-  await waitExpression(`Boolean([...document.querySelectorAll("button")].find((item)=>item.textContent.includes("Detail BT")))`, "research actions");
-  await waitExpression(`Boolean(document.querySelector('[aria-labelledby="detail-bt-title"]')) || (([...document.querySelectorAll(".research-portfolio .strategy-card")].find((item)=>item.textContent.includes("Detail BT")))?.click(), false)`, "open Detail BT");
+  await waitExpression(`Boolean([...document.querySelectorAll(".research-tool-card")].find((item)=>item.textContent.includes("Detailed BT")))`, "research actions");
+  await waitExpression(`Boolean(document.querySelector('[aria-labelledby="detail-bt-title"]')) || (([...document.querySelectorAll(".research-portfolio .research-tool-card")].find((item)=>item.textContent.includes("Detailed BT")))?.click(), false)`, "open Detailed BT");
   await clickText("Run Detailed BT");
   await waitExpression(`(window.__RULETRADE_BROWSER_REQUESTS__??[]).some((item)=>item.url==='/api/v2/revisions/revision-catalog-mvp/research-experiments/detail')`, "Detailed BT experiment request");
   await sleep(300);
@@ -509,5 +521,5 @@ try {
 } finally {
   socket?.close();
   await Promise.all([stopProcess(vite), stopProcess(chrome)]);
-  await rm(chromeUserDataDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
+  await removeChromeProfile(chromeUserDataDir);
 }
