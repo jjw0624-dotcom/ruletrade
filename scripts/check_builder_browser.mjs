@@ -509,5 +509,5 @@ try {
 } finally {
   socket?.close();
   await Promise.all([stopProcess(vite), stopProcess(chrome)]);
-  await rm(chromeUserDataDir, { recursive: true, force: true });
+  await rm(chromeUserDataDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
 }
