@@ -1269,3 +1269,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .reset-form-note span { font-size: 13px; line-height: 1.45; }
 .reset-canvas-card.semantic { border-style: dashed; background: #f4f7f5; }
 .builder-reset-empty .primary-button { margin-top: 8px; }
+
+/* Canvas group editing */
+.builder-reset-shell.inspector-collapsed .builder-reset-body { grid-template-columns: 260px minmax(0, 1fr); }
+.reset-group-fields { border: 0; padding: 0; margin: 0; display: grid; gap: 16px; min-width: 0; }
+.reset-group-fields textarea { box-sizing: border-box; width: 100%; resize: vertical; min-height: 110px; border: 1px solid var(--border, #dce2e8); border-radius: 8px; padding: 10px; font: inherit; line-height: 1.6; background: var(--surface, #fff); color: inherit; }
+.reset-group-fields [aria-invalid="true"] { border-color: #bd493c; }
+.reset-group-fields [role="alert"] { color: #a63027; font-size: 13px; }
+.reset-group-tickers { display: flex; flex-wrap: wrap; gap: 5px; }
+.reset-group-tickers span { padding: 3px 7px; border-radius: 5px; background: #e6edf5; color: #263d59; font-size: 12px; }
+.reset-group-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.reset-canvas-status { font-size: 12px; overflow-wrap: anywhere; }
+.reset-canvas-card small { overflow-wrap: anywhere; }
+@media (max-width: 900px) { .builder-reset-shell.inspector-collapsed .builder-reset-body { grid-template-columns: minmax(0, 1fr); } }
+
+@media (max-width: 1000px) and (min-width: 901px) { .builder-reset-shell.inspector-collapsed .builder-reset-body { grid-template-columns: 210px minmax(0, 1fr); } }

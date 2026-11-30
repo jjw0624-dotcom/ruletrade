@@ -173,7 +173,31 @@ window.fetch = async (input, init) => {
     if (url === "/api/v2/backtest-runs/run-catalog-mvp/decision-events") return json({ items: [] });
   }
   if (url === "/api/v2/canonical/authoring/apply") {
-    const request = JSON.parse(String(init?.body ?? "{}")) as { operation?: V2AuthoringOperation };
+    const request = JSON.parse(String(init?.body ?? "{}")) as { operation?: V2AuthoringOperation; strategy?: CanonicalStrategyV2 };
+    if (journey === "persisted-v2" && request.strategy && request.operation) {
+      const strategy = structuredClone(request.strategy);
+      const operation = request.operation;
+      if (operation.kind === "update_program_group") {
+        const group = strategy.definitions.groups.find((item) => item.id === operation.group_id)!;
+        group.name = operation.name;
+        strategy.definitions.asset_sets.find((item) => item.id === group.asset_set_ref)!.assets = operation.assets;
+      } else if (operation.kind === "add_program_group") {
+        strategy.definitions.groups.push({ id: operation.group_id, name: operation.name, asset_set_ref: operation.asset_set_id, description: "" });
+        strategy.definitions.asset_sets.push({ id: operation.asset_set_id, assets: operation.assets });
+      } else if (operation.kind === "remove_program_group") {
+        const group = strategy.definitions.groups.find((item) => item.id === operation.group_id)!;
+        strategy.definitions.groups = strategy.definitions.groups.filter((item) => item.id !== group.id);
+        strategy.definitions.asset_sets = strategy.definitions.asset_sets.filter((item) => item.id !== group.asset_set_ref);
+      } else if (operation.kind === "set_program_definitions") {
+        strategy.definitions = operation.definitions;
+      } else {
+        return new Response(JSON.stringify({ detail: { code: "unexpected_operation", message: "Canvas group editing must use a group command." } }), { status: 422 });
+      }
+      if (stableJson(strategy.program) !== stableJson(persistedCanonical.program)) throw new Error("Canvas Group command replaced execution meaning.");
+      const state = window as typeof window & { __RULETRADE_CANVAS_AUTHORING__?: Record<string, unknown> };
+      state.__RULETRADE_CANVAS_AUTHORING__ = { operation, strategy };
+      return new Response(JSON.stringify({ strategy, source_hash: `sha256:canvas-${++canvasOperationCount}` }), { headers: { "content-type": "application/json" } });
+    }
     if (journey === "ui-authored-advanced" && advancedCase) {
       if (stableJson(request.operation) !== stableJson(advancedCase.operation)) return new Response(JSON.stringify({ detail: { code: "unexpected_operation", message: `The ${advancedCase.id} browser gesture produced a different operation.` } }), { status: 422, headers: { "content-type": "application/json" } });
       const state = window as typeof window & { __RULETRADE_ADVANCED_EQUIVALENCE__?: Record<string, unknown> };
@@ -191,6 +215,18 @@ window.fetch = async (input, init) => {
     };
     return new Response(JSON.stringify({ strategy: appliedCanonical, source_hash: rulesEdit ? "sha256:ui-rules-edited" : "sha256:ui-authored" }), { headers: { "content-type": "application/json" } });
   }
+  if (journey === "persisted-v2" && url === "/api/v1/strategies/strategy-v2-browser/revisions" && init?.method === "POST") {
+    const request = JSON.parse(String(init.body)) as { canonical_strategy: CanonicalStrategyV2; expected_parent_revision_id: string };
+    const parent = canvasSavedDetail ?? persistedDetail;
+    if (request.expected_parent_revision_id !== parent.current_revision.id) return new Response(JSON.stringify({ detail: { code: "stale_revision", message: "Stale Canvas revision." } }), { status: 409 });
+    canvasSavedDetail = {
+      strategy: { ...parent.strategy, current_revision_id: "revision-canvas-saved" },
+      current_revision: { ...parent.current_revision, id: "revision-canvas-saved", parent_revision_id: parent.current_revision.id, canonical_strategy: request.canonical_strategy, source_hash: `sha256:canvas-${canvasOperationCount}` },
+    };
+    (window as typeof window & { __RULETRADE_CANVAS_SAVED__?: StrategyDetailV2 }).__RULETRADE_CANVAS_SAVED__ = canvasSavedDetail;
+    return new Response(JSON.stringify({ created: true, strategy: canvasSavedDetail.strategy, revision: canvasSavedDetail.current_revision }), { status: 201, headers: { "content-type": "application/json" } });
+  }
+  if (journey === "persisted-v2" && url === "/api/v2/revisions/revision-canvas-saved/backtest-runs") return new Response(JSON.stringify({ items: [] }), { headers: { "content-type": "application/json" } });
   if (url === "/api/v1/strategies/strategy-ui-authored/revisions" && init?.method === "POST") {
     const request = JSON.parse(String(init.body ?? "{}")) as { canonical_strategy?: CanonicalStrategyV2 };
     const isInitial = stableJson(request.canonical_strategy) === stableJson(uiExpectedCanonical);
@@ -320,6 +356,9 @@ const persistedDetail: StrategyDetailV2 = {
   strategy: { id: "strategy-v2-browser", name: "Persisted V2 Journey", created_at: "2026-11-02T00:00:00Z", updated_at: "2026-11-02T00:00:00Z", current_revision_id: "revision-v2-browser", archived_at: null },
   current_revision: { id: "revision-v2-browser", strategy_id: "strategy-v2-browser", parent_revision_id: null, canonical_strategy: persistedCanonical, source_hash: "sha256:browser-v2", schema_version: persistedCanonical.api_version, created_at: "2026-11-02T00:00:00Z" },
 };
+
+let canvasOperationCount = 0;
+let canvasSavedDetail: StrategyDetailV2 | null = null;
 
 const catalogCanonical: CanonicalStrategyV2 = {
   ...persistedCanonical,
@@ -695,9 +734,11 @@ function FlowRemovalHarness() {
 }
 
 function PersistedJourneyHarness() {
+  const [closed, setClosed] = useState(false);
   const [run, setRun] = useState<BacktestRunRecord | null>(null);
   if (run) return <ResultWorkspace run={run} strategyName="Persisted V2 Journey" onBack={() => setRun(null)} />;
-  return <V2StrategyEditor persisted={persistedDetail} onHome={() => undefined} onOpenRun={() => setRun(persistedRun)} />;
+  if (closed) return <button type="button" onClick={() => setClosed(false)}>Reopen Canvas</button>;
+  return <V2StrategyEditor persisted={canvasSavedDetail ?? persistedDetail} onHome={() => setClosed(true)} onOpenRun={() => setRun(persistedRun)} />;
 }
 
 function UiAuthoredEquivalenceHarness() {

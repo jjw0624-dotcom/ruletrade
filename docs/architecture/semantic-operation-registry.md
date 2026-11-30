@@ -1,6 +1,6 @@
 # Semantic operation registry
 
-Audited commit: `5ceaeda56bbe5012bf755d28c580dc848814492c`. Exact 44-operation list: [semantic-operation-registry.json](semantic-operation-registry.json).
+Audited commit: `5ceaeda56bbe5012bf755d28c580dc848814492c`. The registry now includes the Canvas group update and definitions-history operations: [semantic-operation-registry.json](semantic-operation-registry.json).
 
 ## Atomic boundary
 
