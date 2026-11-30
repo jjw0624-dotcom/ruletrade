@@ -30,7 +30,7 @@ export function BuilderResetCanvas({ canonical, dirty, status, message, onHome, 
   const selectedStatement = selected.kind === "statement" ? statements.find((item) => item.semantic_id === selected.id) : null;
   const assetsById = useMemo(() => new Map(canonical.definitions.asset_sets.map((item) => [item.id, item.assets])), [canonical.definitions.asset_sets]);
 
-  return <section className="builder-reset-shell" data-builder-generation="canvas-v1">
+  return <section className="builder-reset-shell" data-builder-generation="canvas-v1" data-production-builder-shell="true">
     <header className="builder-reset-toolbar">
       <button type="button" className="builder-brand" aria-label="Back to Home" onClick={onHome}><span className="brand-mark">R</span></button>
       <div className="builder-reset-identity"><strong>{canonical.metadata.name}</strong><small>{dirty ? "Unsaved changes" : status === "saved" ? "Saved" : message}</small></div>
