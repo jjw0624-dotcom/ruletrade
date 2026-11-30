@@ -336,7 +336,7 @@ try {
   if (builderActions.some((label) => ["Research", "Detail BT", "Detailed BT", "Hidden BT", "Tests", "Forward"].includes(label))) throw new Error(`Builder leaked durable evaluation tools: ${JSON.stringify(builderActions)}`);
   await clickAriaLabel("Back to Home");
   await waitSelector('[aria-label="Strategy detail"]');
-  await clickText("Research");
+  await evaluate(`(() => { const button=[...document.querySelectorAll('button')].find((item)=>item.textContent.trim()==='Research'); if(!button) throw new Error('Missing Research button'); button.click(); return true; })()`);
   await waitSelector('.research-portfolio[aria-labelledby="strategy-research-title"]');
   await waitExpression(`Boolean([...document.querySelectorAll(".research-tool-card")].find((item)=>item.textContent.includes("Detailed BT")))`, "research actions");
   await waitExpression(`Boolean(document.querySelector('[aria-labelledby="detail-bt-title"]')) || (([...document.querySelectorAll(".research-portfolio .research-tool-card")].find((item)=>item.textContent.includes("Detailed BT")))?.click(), false)`, "open Detailed BT");
