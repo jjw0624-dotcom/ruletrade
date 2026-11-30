@@ -624,7 +624,7 @@ export function SemanticProgramBuilderAdapter({ canonical, dirty, status, messag
   workingDraft?: ProgramWorkingDraft;
   onWorkingDraftChange?: (draft: ProgramWorkingDraft) => void;
 }) {
-  if (resetCanvas) return <BuilderResetCanvas canonical={canonical} dirty={dirty} status={status} message={message} onHome={onHome} save={save} undo={undo} redo={redo} canUndo={canUndo} canRedo={canRedo} run={run} testPanel={testPanel} onCloseTestPanel={onCloseTestPanel} />;
+  if (resetCanvas) return <BuilderResetCanvas canonical={canonical} dirty={dirty} status={status} message={message} onHome={onHome} apply={apply} save={save} undo={undo} redo={redo} canUndo={canUndo} canRedo={canRedo} run={run} testPanel={testPanel} onCloseTestPanel={onCloseTestPanel} />;
     const [view, setView] = useState<ProgramBuilderView>(initialView);
   const roots = useMemo(() => visibleRoots(canonical), [canonical]);
   const all = useMemo(() => flatten(roots), [roots]);
