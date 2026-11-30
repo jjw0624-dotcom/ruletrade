@@ -47,6 +47,7 @@ export function V2StrategyWorkspace({ detail, surface, onDirtyChange, onOpenStra
         strategyId={detail.strategy.id}
         currentRevisionId={revisionId}
         onClose={onOpenStrategy}
+        onEditStrategy={onOpenBuilder}
         onStart={(action) => { setSavedExperiment(null); setResearchAction(action); }}
         onOpenRun={onOpenRun}
         onOpenDetail={(id) => { setSavedExperiment({ kind: "detail", id }); setResearchAction("detail"); }}
