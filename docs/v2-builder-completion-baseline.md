@@ -43,11 +43,11 @@ The milestone cases are:
 | V2B-04 | Growth/Defensive split with independent ownership | Flow capital structure and Blocky decision structure remain distinct |
 | V2B-05 | Seeded probabilistic execution | deterministic replay and visible randomness semantics |
 
-V2B-01 through V2B-04 have automated acceptance evidence. V2B-05 remains the
-next independent Builder milestone, but begins only after the fixed-strategy MVP
-research loop is complete. Draftable random blocks do not count as execution
-support. Seeded randomness needed by robustness evaluation may be implemented
-as evaluation policy without advertising general Builder authoring support.
+V2B-01 through V2B-05 now have automated acceptance evidence. V2B-05 covers
+seeded exact-N selection: its Canonical statement, reference replay, native LEAN
+lowering, visible Evidence, active Blocky compilation, Inspector editing, and
+Canonical reprojection are maintained. Independent probability filtering remains
+a distinct Working Draft capability and is not implied by Random N support.
 
 ## Required evidence for every case
 
