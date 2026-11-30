@@ -11,6 +11,7 @@ interface ProgramBlockData {
 
 function blockType(statement: ProgramStatementV2) {
   if (statement.kind === "select") return "rt_selection";
+  if (statement.kind === "random_select") return "rt_random_selection";
   if (statement.kind === "allocate" || statement.kind === "guarded_allocation") return "rt_allocation";
   if (statement.kind === "control") return "rt_control";
   return "rt_action";
@@ -27,7 +28,12 @@ function readData(block: Blockly.Block): ProgramBlockData | null {
 
 function createBlock(canvas: Blockly.WorkspaceSvg, statement: ProgramStatementV2): Blockly.BlockSvg {
   const block = canvas.newBlock(blockType(statement)) as Blockly.BlockSvg;
-  block.setFieldValue(describeProgramStatement(statement), "LABEL");
+  if (statement.kind === "random_select") {
+    block.setFieldValue(String(statement.count), "COUNT");
+    block.setFieldValue(String(statement.seed), "SEED");
+    block.setFieldValue(statement.redraw_scope.toUpperCase(), "REDRAW");
+  }
+  else block.setFieldValue(describeProgramStatement(statement), "LABEL");
   setData(block, statement.semantic_id);
   block.setDeletable(false);
   block.setMovable(true);
@@ -57,7 +63,7 @@ function createBlock(canvas: Blockly.WorkspaceSvg, statement: ProgramStatementV2
 
 function connectChain(canvas: Blockly.WorkspaceSvg, parent: Blockly.BlockSvg, input: string, statements: ProgramStatementV2[]) {
   let connection = parent.getInput(input)?.connection ?? null;
-  for (const statement of statements.filter((item) => ["select", "allocate", "control", "guarded_allocation"].includes(item.kind))) {
+  for (const statement of statements.filter((item) => ["select", "random_select", "allocate", "control", "guarded_allocation"].includes(item.kind))) {
     const child = createBlock(canvas, statement);
     if (connection && child.previousConnection) connection.connect(child.previousConnection);
     connection = child.nextConnection;
@@ -152,3 +158,4 @@ export function SemanticProgramBlockyProjection({ statements, contextLabel = "Po
     <div className="blocky-canvas" ref={host} aria-label="Strategy decision program" />
   </div>;
 }
+
