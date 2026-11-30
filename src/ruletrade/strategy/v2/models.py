@@ -505,6 +505,20 @@ class SelectionStatementV2(FrozenModel):
     clock_id: Identifier | None = None
 
 
+class RandomSelectionStatementV2(FrozenModel):
+    """Choose an exact N without implying a ranking or hidden score."""
+
+    kind: Literal["random_select"] = "random_select"
+    semantic_id: Identifier
+    universe_id: Identifier
+    output_id: Identifier
+    count: Annotated[int, Field(ge=1, le=100)]
+    seed: Annotated[int, Field(ge=0, le=2147483647)]
+    redraw_scope: Literal["per_strategy", "per_schedule", "per_evaluation"] = "per_schedule"
+    shortage_policy: Literal["choose_all", "require_full"] = "choose_all"
+    clock_id: Identifier | None = None
+
+
 class StateTransitionV2(FrozenModel):
     semantic_id: Identifier
     state_key: Identifier
@@ -572,6 +586,7 @@ class UnresolvedStatementV2(FrozenModel):
 
 ProgramStatementV2: TypeAlias = Annotated[
     SelectionStatementV2
+    | RandomSelectionStatementV2
     | BuyStatementV2
     | AllocationStatementV2
     | ConditionalStatementV2
@@ -649,4 +664,5 @@ EventStatementV2.model_rebuild()
 ConditionalStatementV2.model_rebuild()
 SemanticProgramV2.model_rebuild()
 CanonicalStrategyV2.model_rebuild()
+
 
