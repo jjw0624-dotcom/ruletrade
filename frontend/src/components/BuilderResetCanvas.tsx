@@ -38,7 +38,7 @@ export function BuilderResetCanvas({ canonical, dirty, status, message, onHome, 
         <button type="button" className="secondary-button" disabled={!canUndo} onClick={undo}>Undo</button>
         <button type="button" className="secondary-button" disabled={!canRedo} onClick={redo}>Redo</button>
       </div>
-      <div className="builder-reset-actions">
+      <div className="builder-reset-actions builder-actions">
         <button type="button" className="secondary-button" disabled={!dirty || status === "updating"} onClick={save}>{status === "updating" ? "Saving…" : "Save"}</button>
         <button type="button" className="primary-button" disabled={status !== "saved" || dirty} onClick={run}>Test <span aria-hidden="true">▶</span></button>
       </div>
