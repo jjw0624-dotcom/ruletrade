@@ -397,8 +397,21 @@ try {
       panels: ['.builder-reset-library','.builder-reset-canvas','.builder-reset-inspector'].every((selector)=>Boolean(document.querySelector(selector)))
     })`);
     if (resetContract.generation !== "canvas-v1" || !resetContract.hasPortfolio || !resetContract.hasCommittedObjects || resetContract.hasLegacyBlockly || !resetContract.panels) throw new Error(`Builder reset contract failed: ${JSON.stringify(resetContract)}`);
-    await screenshot("builder-reset-canvas-v1");
-    console.log("Builder browser acceptance passed for disconnected Canvas v1.");
+    await evaluate(`([...document.querySelectorAll('.reset-canvas-card')].find((item)=>item.textContent.includes('QQQ')))?.click()`);
+    await waitSelector('[aria-label="Asset ticker"]');
+    await setControlValue("Asset ticker", "SPY");
+    await setControlValue("Rebalance timeframe", "daily");
+    await clickText("Apply changes");
+    await waitExpression(`document.body.innerText.includes('Investment · SPY') && document.body.innerText.includes('Unsaved changes')`, "Canvas semantic edit");
+    const authoredContract = await evaluate(`({
+      asset: document.querySelector('[aria-label="Asset ticker"]')?.value,
+      timeframe: document.querySelector('[aria-label="Rebalance timeframe"]')?.value,
+      dirty: document.body.innerText.includes('Unsaved changes'),
+      legacyBlockly: Boolean(document.querySelector('.blocklyWorkspace, .blocklySvg'))
+    })`);
+    if (authoredContract.asset !== "SPY" || authoredContract.timeframe !== "daily" || !authoredContract.dirty || authoredContract.legacyBlockly) throw new Error(`Canvas authoring contract failed: ${JSON.stringify(authoredContract)}`);
+    await screenshot("builder-canvas-v1-single-asset-edit");
+    console.log("Builder browser acceptance passed for Canvas v1 single-asset authoring.");
     process.exit(0);
   }
   const builderBeforeDashboard = await evaluate(`(() => { const canvas=document.querySelector('.representation-workspace').getBoundingClientRect(); const workbench=document.querySelector('.builder-workbench').getBoundingClientRect(); return {canvas:{x:canvas.x,y:canvas.y,width:canvas.width,height:canvas.height},workbench:{width:workbench.width}}; })()`);
