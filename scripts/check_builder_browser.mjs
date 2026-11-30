@@ -396,7 +396,7 @@ try {
     await waitSelector('[aria-label="Group name"]');
     await setControlValue("Group name", "Core candidates");
     await setControlValue("Group asset tickers", "QQQ, SPY, IEF");
-    await clickText("Apply group changes");
+    await scrollButtonIntoView("Apply group changes"); await clickText("Apply group changes");
     await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups[0]?.name==='Core candidates'`, "committed Canvas group edit");
     const authoredContract = await evaluate(`({
       operation: window.__RULETRADE_CANVAS_AUTHORING__?.operation,
@@ -415,9 +415,10 @@ try {
     await setControlValue("Group asset tickers", "qqq, QQQ");
     await waitExpression(`document.querySelector('[role="alert"]')?.textContent.includes('more than once') && document.querySelector('button[type="submit"]')?.disabled`, "duplicate ticker rejection");
     await setControlValue("Group asset tickers", "TLT, IEF");
-    await clickText("Create group");
+    await scrollButtonIntoView("Create group"); await clickText("Create group");
     await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups.length===2`, "new Canvas group projection");
-    await clickText("Delete group"); await clickText("Confirm delete group");
+    await scrollButtonIntoView("Delete group"); await clickText("Delete group");
+    await scrollButtonIntoView("Confirm delete group"); await clickText("Confirm delete group");
     await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups.length===1`, "Canvas group deletion");
     await clickText("Undo");
     await waitExpression(`window.__RULETRADE_CANVAS_AUTHORING__?.strategy.definitions.groups.length===2`, "group deletion Undo");
