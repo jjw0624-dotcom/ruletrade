@@ -287,7 +287,7 @@ def test_seeded_random_selection_lowers_to_lean_random_node() -> None:
         metadata=StrategyMetadata(name="Seeded random"),
         definitions=StrategyDefinitionsV2(
             asset_sets=(AssetSetDefinition(id="growth-assets", assets=["QQQ", "VGT", "SOXX"]),),
-            groups=(GroupDefinition(id="growth", asset_set_ref="growth-assets"),),
+            groups=(GroupDefinition(id="growth", name="Growth", asset_set_ref="growth-assets"),),
             asset_axis=Axis(name="asset", domain_id="growth"),
         ),
         operator_lock={"compare": "1"},
