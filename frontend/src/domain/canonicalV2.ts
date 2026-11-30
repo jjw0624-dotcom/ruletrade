@@ -102,6 +102,8 @@ export type V2AuthoringOperation =
   | { kind: "commit_multi_clock_policy_intent"; assets: string[]; weekly_context_asset: string; weekly_threshold: number; daily_signal_asset: string; daily_threshold: number; score_observations: [number, number]; score_weights: [number, number]; count: number; fallback_asset: string; unknown_risk_policy: "block" | "allow" }
   | { kind: "add_program_investment"; investment_id: string; name: string; asset_set_id: string; assets: string[] }
   | { kind: "add_program_group"; group_id: string; name: string; asset_set_id: string; assets: string[] }
+  | { kind: "update_program_group"; group_id: string; name: string; assets: string[] }
+  | { kind: "set_program_definitions"; definitions: CanonicalStrategyV2["definitions"] }
   | { kind: "rename_program_group"; group_id: string; name: string }
   | { kind: "remove_program_group"; group_id: string }
   | { kind: "remove_program_investment"; investment_id: string }

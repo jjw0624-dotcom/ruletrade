@@ -140,14 +140,20 @@ export function V2StrategyEditor({ persisted, onHome, onDirtyChange, onOpenRun }
       setSourceHash(response.source_hash);
       setDirty(true);
       setStatus("saved"); setMessage("Updated");
+      return true;
     } catch (reason) {
       if (request !== sequence.current) return;
       setStatus("invalid");
       setMessage(v2AuthoringErrorMessage(reason));
+      return false;
     }
   };
   const restore = async (target: typeof canonical, direction: "undo" | "redo") => {
     const historyOperation = (): V2AuthoringOperation | null => {
+      if (JSON.stringify(target.definitions) !== JSON.stringify(canonical.definitions)
+        && JSON.stringify(target.program) === JSON.stringify(canonical.program)) {
+        return { kind: "set_program_definitions", definitions: target.definitions };
+      }
       const removedInvestment = canonical.definitions.groups.find((group) => !target.definitions.groups.some((item) => item.id === group.id));
       if (removedInvestment) return { kind: "remove_program_investment", investment_id: removedInvestment.id };
       const addedInvestment = target.definitions.groups.find((group) => !canonical.definitions.groups.some((item) => item.id === group.id));
@@ -319,7 +325,7 @@ export function V2StrategyEditor({ persisted, onHome, onDirtyChange, onOpenRun }
     : null;
   if (canonical.selection === null && canonical.program) {
     return <>{conflict && <V2ConflictBanner conflict={conflict} draft={workingDraft} onRefresh={() => void refreshConflict()} onReapply={reapplyConflict} onDiscard={discardConflict} />}<SemanticProgramBuilderAdapter resetCanvas canonical={canonical} dirty={dirty} status={status} message={message} onHome={onHome}
-      apply={(operation) => void apply(operation)} save={() => void save()}
+      apply={apply} save={() => void save()}
       workingDraft={workingDraft} onWorkingDraftChange={setWorkingDraft}
       undo={() => { const target = undoStack.at(-1); if (target) void restore(target, "undo"); }}
       redo={() => { const target = redoStack.at(-1); if (target) void restore(target, "redo"); }}
@@ -336,7 +342,7 @@ export function V2StrategyEditor({ persisted, onHome, onDirtyChange, onOpenRun }
   if (canonical.selection === null) return null;
   return <CompatibilitySelectionBuilderAdapter canonical={canonical as typeof canonical & { selection: NonNullable<typeof canonical.selection> }} dirty={dirty} status={status} message={message}
     result={result && "selected_assets" in result && <section className="v2-test-result" aria-label="Selection result"><strong>{result.complete ? "Selection complete" : "Selection incomplete"}</strong><p>Selected: {result.selected_assets.join(", ") || "none"}</p></section>}
-    onHome={onHome} apply={(operation) => void apply(operation)} save={() => void save()} run={() => void run()}
+    onHome={onHome} apply={apply} save={() => void save()} run={() => void run()}
     undo={() => { const target = undoStack.at(-1); if (target) void restore(target, "undo"); }} redo={() => { const target = redoStack.at(-1); if (target) void restore(target, "redo"); }}
     canUndo={undoStack.length > 0} canRedo={redoStack.length > 0} working={working} />;
 }

@@ -6,6 +6,7 @@ import { isDailyValue, type CanonicalStrategyV2, type ConditionV2, type ProgramS
 import { describeConditionV2, describeProgramStatement, describeValueV2 } from "../domain/v2Semantics";
 import type { V2ExecutionCapability } from "../v2ExecutionApi";
 import { StrategyBuilderWorkspace, type ProgramBuilderView } from "./StrategyBuilderWorkspace";
+import type { CanvasApply } from "./CanvasGroupInspector";
 import { BuilderResetCanvas } from "./BuilderResetCanvas";
 import { WorkspaceLeftPanel, type BuilderLibraryObject, type ProductAddAction, type ProductStructureNode } from "./WorkspaceLeftPanel";
 import { V2ConditionComposer, V2ConditionDraftComposer, V2ProgramValueComposer } from "./V2SemanticComposer";
@@ -610,7 +611,7 @@ function Inspector({ strategy, statement, apply, working }: { strategy: Canonica
 export function SemanticProgramBuilderAdapter({ canonical, dirty, status, message, onHome, apply, save, undo, redo, canUndo, canRedo, working, run, prepareTest, executionCapability, revisionContext = null, onOpenLatestRun, testPanel = null, testPanelId, testPanelBookmark, retainTestPanel = false, onCloseTestPanel = () => undefined, initialView = "blocky", workingDraft: suppliedWorkingDraft, onWorkingDraftChange, resetCanvas = false }: {
   canonical: CanonicalStrategyV2; dirty: boolean; status: "saved" | "updating" | "invalid" | "unfinished"; message: string;
   resetCanvas?: boolean;
-  onHome: () => void; apply: (operation: V2AuthoringOperation) => void; save: () => void;
+  onHome: () => void; apply: CanvasApply; save: () => void;
   undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean; working: (unfinished: boolean) => void;
   run: () => void; prepareTest?: (operation: V2AuthoringOperation | null) => void; executionCapability: V2ExecutionCapability | null;
   revisionContext?: ProgramRevisionContext | null;

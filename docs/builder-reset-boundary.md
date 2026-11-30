@@ -32,3 +32,26 @@ The new product path does not mount or persist the old Flow/Blocky connection tr
 ## First restart slice
 
 The first product slice mounts a clean Figma-like frame with Library, Canvas, Inspector, and top-level Save/Test controls. It renders existing Canonical objects as read-only cards and deliberately exposes no old connection gestures. Authoring commands are added one coherent object family at a time.
+
+## Canvas Group editing
+
+The Group library item opens a local draft. Explicit Create submits
+`add_program_group`; editing any group submits `update_program_group` with its
+name and ordered member list in one command. Empty groups are allowed. Invalid
+and duplicate tickers remain visible for correction. Group edits preserve the
+program, clocks, allocation rules, IDs and descriptions. A shared member list is
+copied only when its membership changes. Creating a group preserves the existing
+asset axis. Group cards display definitions, not implied capital exposure.
+
+The Inspector shows direct Choose/Investment references, supports guarded group
+deletion, and can be collapsed. Definitions-only Undo/Redo submits the exact
+previous definitions through `set_program_definitions`, including shared lists
+and the asset axis. The same source-hash check and full strategy validation apply.
+The persisted Revision/CAS boundary and saved-only Quick Test path are unchanged.
+The complete Single asset intent is offered only on an empty canvas because that
+intent replaces the complete strategy. Existing single-member groups use the
+same non-destructive Group editor as other groups.
+
+Regression coverage: `tests/test_canvas_group_authoring.py`,
+`frontend/src/domain/canvasGroups.test.ts`, and
+`frontend/src/components/CanvasGroupInspector.test.tsx`.

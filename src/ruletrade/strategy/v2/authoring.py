@@ -156,6 +156,22 @@ class AddProgramGroup(FrozenModel):
     assets: tuple[Symbol, ...] = Field(default=(), max_length=500)
 
 
+class UpdateProgramGroup(FrozenModel):
+    """Atomically edit one group; shared asset lists use copy-on-write."""
+
+    kind: Literal["update_program_group"]
+    group_id: Identifier
+    name: str = Field(min_length=1, max_length=100)
+    assets: tuple[Symbol, ...] = Field(default=(), max_length=500)
+
+
+class SetProgramDefinitions(FrozenModel):
+    """Restore a validated definitions snapshot through the authoring boundary."""
+
+    kind: Literal["set_program_definitions"]
+    definitions: StrategyDefinitionsV2
+
+
 class RenameProgramGroup(FrozenModel):
     kind: Literal["rename_program_group"]
     group_id: Identifier
@@ -409,6 +425,8 @@ V2AuthoringOperation = Annotated[
     | AddProgramInvestment
     | AddProgramGroup
     | RenameProgramGroup
+    | UpdateProgramGroup
+    | SetProgramDefinitions
     | RemoveProgramGroup
     | RemoveProgramInvestment
     | SetProgramSchedule
@@ -1079,6 +1097,34 @@ def _compile_program_intent(
     return _replace_intent_meaning(strategy, composable_semantic_execution_strategy())
 
 
+def _check_canvas_definition_references(
+    strategy: CanonicalStrategyV2, definitions: StrategyDefinitionsV2,
+) -> None:
+    """Definitions history may not orphan unchanged program references."""
+    def identities(value: StrategyDefinitionsV2) -> set[str]:
+        return ({item.id for item in value.groups} | {item.id for item in value.asset_sets}
+                | {asset for item in value.asset_sets for asset in item.assets})
+
+    removed = identities(strategy.definitions) - identities(definitions)
+    if not removed or strategy.program is None:
+        return
+    reference_fields = {"ref", "universe_id", "domain_id", "subject_id", "fallback_asset", "cash_remainder_asset"}
+
+    def visit(value: object) -> None:
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if key in reference_fields and isinstance(item, str) and item in removed:
+                    raise V2AuthoringError(
+                        "definition_in_use", f"{item} is still used by a strategy rule. Edit that rule first.",
+                    )
+                visit(item)
+        elif isinstance(value, list):
+            for item in value:
+                visit(item)
+
+    visit(strategy.program.model_dump(mode="json"))
+
+
 def _apply_program_operation(
     strategy: CanonicalStrategyV2,
     operation: V2AuthoringOperation,
@@ -1089,6 +1135,7 @@ def _apply_program_operation(
         ReplaceProgramStatement, InsertProgramStatement, RemoveProgramStatement,
         MoveProgramStatement, SetProgramSelection, SetProgramCondition,
         SetProgramAssetSet, AddProgramInvestment, AddProgramGroup, RenameProgramGroup,
+        UpdateProgramGroup, SetProgramDefinitions,
         RemoveProgramGroup, RemoveProgramInvestment, SetProgramSchedule,
         CreateProgramSelection, CreateProgramChoose, RenameProgramSubgroup, RemoveProgramChoose,
         SetProgramInvestment, RemoveProgramInvestmentAllocation,
@@ -1108,6 +1155,41 @@ def _apply_program_operation(
         CommitTemporalSequenceIntent, CommitMultiClockPolicyIntent,
     )):
         return _compile_program_intent(strategy, operation)
+    if isinstance(operation, SetProgramDefinitions):
+        _check_canvas_definition_references(strategy, operation.definitions)
+        return strategy.model_copy(update={"definitions": operation.definitions})
+    if isinstance(operation, UpdateProgramGroup):
+        group = next((item for item in strategy.definitions.groups if item.id == operation.group_id), None)
+        if group is None:
+            raise V2AuthoringError("group_not_found", "This Group no longer exists.")
+        if not operation.name.strip():
+            raise V2AuthoringError("group_name_required", "Enter a Group name.")
+        assets = [asset.upper() for asset in operation.assets]
+        if len(set(assets)) != len(assets):
+            raise V2AuthoringError("duplicate_asset", "Each asset can appear only once in a Group.")
+        source = next((item for item in strategy.definitions.asset_sets if item.id == group.asset_set_ref), None)
+        if source is None:
+            raise V2AuthoringError("asset_set_not_found", "This Group's asset list no longer exists.")
+        asset_sets = strategy.definitions.asset_sets
+        asset_set_ref = group.asset_set_ref
+        if assets != source.assets:
+            shared = any(item.id != group.id and item.asset_set_ref == source.id for item in strategy.definitions.groups)
+            if shared:
+                known = {item.id for item in asset_sets}
+                suffix = 1
+                while f"group-assets-{suffix}" in known:
+                    suffix += 1
+                asset_set_ref = f"group-assets-{suffix}"
+                asset_sets += (AssetSetDefinitionV2(id=asset_set_ref, assets=assets),)
+            else:
+                asset_sets = tuple(item.model_copy(update={"assets": assets}) if item.id == source.id else item for item in asset_sets)
+        updated = group.model_copy(update={"name": operation.name.strip(), "asset_set_ref": asset_set_ref})
+        definitions = strategy.definitions.model_copy(update={
+            "groups": tuple(updated if item.id == group.id else item for item in strategy.definitions.groups),
+            "asset_sets": asset_sets,
+        })
+        _check_canvas_definition_references(strategy, definitions)
+        return strategy.model_copy(update={"definitions": definitions})
     if isinstance(operation, SetProgramAssetSet):
         if len(set(operation.assets)) != len(operation.assets):
             raise V2AuthoringError("duplicate_asset", "Each asset can appear only once in a Group.")
@@ -1134,7 +1216,7 @@ def _apply_program_operation(
         definitions = strategy.definitions.model_copy(update={
             "asset_sets": strategy.definitions.asset_sets + (asset_set,),
             "groups": strategy.definitions.groups + (group,),
-            "asset_axis": Axis(name="asset", domain_id=operation.group_id, coordinate_policy="member_identity"),
+            "asset_axis": strategy.definitions.asset_axis,
         })
         return strategy.model_copy(update={"definitions": definitions})
     if isinstance(operation, RenameProgramGroup):
