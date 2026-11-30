@@ -10,8 +10,8 @@
 
 ## Random contract
 
-`Random N` selects exactly N members. `Random Filter` independently retains each member with probability P. They are distinct. Both require an explicit seed and redraw scope (`per evaluation`, `per schedule`, or `per strategy`) in the block. Deterministic execution is deliberately not claimed until reference and LEAN evidence define cutoff, stable asset identity, ordering, and restart/replay behavior.
+`Random N` selects exactly N members. Its explicit seed, redraw scope (`per evaluation`, `per schedule`, or `per strategy`), shortage policy, stable asset ordering, and evaluation identity are committed Canonical meaning. Reference execution and native LEAN lowering replay that meaning and emit visible Evidence. `Random Filter` independently retains each member with probability P; it is a distinct Working Draft operation and does not inherit Random N execution support.
 
 ## Capability boundary
 
-The newly registered AssetSet primitives are Working Draft grammar. Their typed Blockly connections and serialization are tested, but they do not automatically translate into `SemanticProgramV2`, the reference evaluator, or LEAN. Existing verified Group/Choose/Investment paths remain unchanged.
+`Random N` is a verified Builder path from typed Blockly composition through `SemanticProgramV2`, reference execution, native LEAN lowering, Evidence, and Canonical reprojection. Other newly registered anonymous AssetSet primitives remain Working Draft grammar unless separately marked verified. Their typed connections and serialization do not by themselves claim execution support. Existing verified Group/Choose/Investment paths remain unchanged.
