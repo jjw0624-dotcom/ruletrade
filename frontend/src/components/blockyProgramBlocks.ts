@@ -244,7 +244,7 @@ export function registerBlockyProgramBlocks() {
     { type: "rt_trigger", message0: "Every %1", args0: [{ type: "field_label_serializable", name: "LABEL", text: "month" }], nextStatement: null, colour: 285 },
     { type: "rt_group", message0: "%1", args0: [{ type: "field_label_serializable", name: "LABEL", text: "Group" }], colour: 230 },
     { type: "rt_selection", message0: "%1 · where %2 · rank %3 · %4 · otherwise %5", args0: [{ type: "field_label_serializable", name: "LABEL", text: "Choose assets" }, { type: "input_value", name: "ELIGIBILITY", check: "RuleTradeCondition" }, { type: "input_value", name: "RANKING", check: "RuleTradeValue" }, { type: "input_value", name: "CONSTRAINT", check: "RuleTradeConstraint" }, { type: "input_value", name: "FALLBACK", check: "RuleTradeFallback" }], inputsInline: true, previousStatement: null, nextStatement: null, colour: 210 },
-    { type: "rt_random_selection", message0: "Choose %1 assets", args0: [{ type: "field_number", name: "COUNT", value: 1, min: 1, precision: 1 }], previousStatement: null, nextStatement: null, colour: 210 },
+    { type: "rt_random_selection", message0: "Random %1 assets · seed %2 · redraw %3", args0: [{ type: "field_number", name: "COUNT", value: 1, min: 1, precision: 1 }, { type: "field_number", name: "SEED", value: 0, min: 0, precision: 1 }, { type: "field_dropdown", name: "REDRAW", options: [["per strategy", "PER_STRATEGY"], ["per schedule", "PER_SCHEDULE"], ["per evaluation", "PER_EVALUATION"]] }], previousStatement: null, nextStatement: null, colour: 210 },
     { type: "rt_eligibility", message0: "%1", args0: [{ type: "field_label_serializable", name: "LABEL", text: "Eligibility" }], output: "RuleTradeEligibility", colour: 155 },
     { type: "rt_constraint", message0: "Cooldown %1 trading days", args0: [{ type: "field_number", name: "VALUE", value: 1, min: 1, precision: 1 }], output: "RuleTradeConstraint", colour: 35 },
     { type: "rt_condition", message0: "%1", args0: [{ type: "field_label_serializable", name: "LABEL", text: "Condition" }], ...argumentInputs("RuleTradeCondition"), colour: 155 },
@@ -264,3 +264,4 @@ export function registerBlockyProgramBlocks() {
     ...ENTRY_BLOCK_DEFINITIONS.filter((definition) => !BUILTIN_TYPES[definition.id]).map(entryBlockJson),
   ]);
 }
+

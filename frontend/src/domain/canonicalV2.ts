@@ -68,6 +68,7 @@ export interface AllocationStatementV2 {
   cash_remainder_asset: string | null;
 }
 export interface SelectionStatementV2 { kind: "select"; semantic_id: string; selection: SelectionV2; output_id: string; clock_id: string | null }
+export interface RandomSelectionStatementV2 { kind: "random_select"; semantic_id: string; universe_id: string; output_id: string; count: number; seed: number; redraw_scope: "per_strategy" | "per_schedule" | "per_evaluation"; shortage_policy: "choose_all" | "require_full"; clock_id: string | null }
 export interface ConditionalStatementV2 { kind: "control"; semantic_id: string; condition: ConditionV2; then_statements: ProgramStatementV2[]; otherwise_statements: ProgramStatementV2[]; unknown_policy: "retain" | "otherwise"; clock_id: string | null }
 export interface EventDefinitionV2 { semantic_id: string; clock_id: string; condition: ConditionV2 | null; trigger: "rising_edge" | "falling_edge" | "while_true" | "became_true" | "became_false" | "crosses_above" | "crosses_below" | "scheduled"; occurrence: "every" | "first" | "ordinal"; ordinal: number | null }
 export interface EventStatementV2 { kind: "on_event"; semantic_id: string; event: EventDefinitionV2; statements: ProgramStatementV2[] }
@@ -76,7 +77,7 @@ export interface StateTransitionStatementV2 { kind: "transition"; semantic_id: s
 export interface RememberValueStatementV2 { kind: "remember_value"; semantic_id: string; memory_id: string; value: ValueExpressionV2; clock_id: string | null }
 export interface GuardedAllocationStatementV2 { kind: "guarded_allocation"; semantic_id: string; guard: ConditionV2 | null; primary: AllocationStatementV2; overrides: Array<{ semantic_id: string; priority: number; when: ConditionV2; action: AllocationStatementV2 }>; fallback: AllocationStatementV2 | null; unknown_guard_policy: "block" | "allow" }
 export interface UnresolvedStatementV2 { kind: "unresolved"; semantic_id: string; source_text: string; category: "fuzzy_term" | "missing_reference" | "unsupported_semantics"; reason: string }
-export type ProgramStatementV2 = SelectionStatementV2 | BuyStatementV2 | AllocationStatementV2 | ConditionalStatementV2 | EventStatementV2 | StateTransitionStatementV2 | RememberValueStatementV2 | GuardedAllocationStatementV2 | UnresolvedStatementV2;
+export type ProgramStatementV2 = SelectionStatementV2 | RandomSelectionStatementV2 | BuyStatementV2 | AllocationStatementV2 | ConditionalStatementV2 | EventStatementV2 | StateTransitionStatementV2 | RememberValueStatementV2 | GuardedAllocationStatementV2 | UnresolvedStatementV2;
 export interface SemanticProgramV2 {
   semantic_id: string;
   clocks: Array<{ id: string; timeframe: "session" | "daily" | "weekly" | "monthly"; boundary: "close"; timezone: string; completed_only: true; terminal_boundary_policy?: "not_due" | "fixture_end_is_boundary" }>;
@@ -144,3 +145,4 @@ export function isDailyValue(value: ValueExpressionV2): value is DailyValueNode 
 export function isCanonicalV2(value: { api_version?: string }): value is CanonicalStrategyV2 {
   return value.api_version === "ruletrade.dev/strategy/v2";
 }
+

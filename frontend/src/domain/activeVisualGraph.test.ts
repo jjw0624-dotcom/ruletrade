@@ -38,6 +38,35 @@ const completeGroupRebalance = (weight = 100) => {
 };
 
 describe("active visual graph translation boundary", () => {
+  it("commits seeded Random N as explicit canonical meaning", () => {
+    let draft = emptyProgramWorkingDraft("random-n");
+    const blocks: ProgramCanvasBlock[] = [
+      block("draft:start-random", "start-daily"),
+      block("draft:rebalance-random", "rebalance"),
+      { ...block("draft:random-n", "random-select-assets"), fieldValues: { SEED: 42, REDRAW: "PER_SCHEDULE" } },
+      { ...block("draft:random-group", "group-reference"), objectRef: "group-1" },
+      { ...block("draft:random-count", "number"), fieldValues: { VALUE: 1 } },
+      { ...block("draft:random-weight", "percentage"), fieldValues: { VALUE: 100 } },
+    ];
+    blocks.forEach((item, index) => { draft = addCanvasBlock(draft, item, { x: index * 30, y: index * 40 }); });
+    const connect = (childId: string, parentId: string, inputName: string) => {
+      draft = withBlockMove(draft, childId, draft.blockPositions[childId]!, { childId, parentId, inputName });
+    };
+    connect("draft:rebalance-random", "draft:start-random", "NEXT");
+    connect("draft:random-n", "draft:rebalance-random", "TARGET");
+    connect("draft:random-weight", "draft:rebalance-random", "WEIGHT");
+    connect("draft:random-group", "draft:random-n", "ASSETS");
+    connect("draft:random-count", "draft:random-n", "COUNT");
+
+    expect(compileActiveVisualGraph(draft, canonicalWithGroup())).toMatchObject({
+      status: "ready",
+      operation: { kind: "set_semantic_program", program: { statements: [
+        { kind: "random_select", universe_id: "group-1", count: 1, seed: 42, redraw_scope: "per_schedule", shortage_policy: "require_full", clock_id: "daily-close" },
+        { kind: "allocate", method: "equal", legs: [{ target: { kind: "selection" } }] },
+      ] } },
+    });
+  });
+
   it("infers connected Start graphs and ignores disconnected alternatives", () => {
     let draft = emptyProgramWorkingDraft("active");
     draft = addCanvasBlock(draft, block("draft:start", "start-monthly"), { x: 20, y: 20 });
@@ -285,3 +314,4 @@ describe("active visual graph translation boundary", () => {
   });
 
 });
+
