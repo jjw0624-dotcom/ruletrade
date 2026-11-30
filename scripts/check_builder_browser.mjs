@@ -17,18 +17,6 @@ async function waitFor(url, attempts = 80) {
   throw new Error(`Timed out waiting for ${url}`);
 }
 
-async function removeChromeProfile(path) {
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    try {
-      await rm(chromeUserDataDir, { recursive: true, force: true });
-      return;
-    } catch (error) {
-      if (attempt === 7 || !["ENOTEMPTY", "EBUSY", "EPERM"].includes(error?.code)) throw error;
-      await sleep(250 * (attempt + 1));
-    }
-  }
-}
-
 async function stopProcess(child) {
   if (child.exitCode !== null || child.signalCode !== null) return;
   child.kill("SIGTERM");
@@ -359,7 +347,7 @@ try {
   if (!detailJourney.requests.some((item) => item.url === "/api/v2/revisions/revision-catalog-mvp/research-experiments/detail" && item.method === "POST") || !detailJourney.body.includes("10%") || !detailJourney.body.includes("$110,000") || !detailJourney.body.includes("Open full result")) throw new Error(`Detailed BT browser journey failed: ${JSON.stringify(detailJourney)}`);
   await screenshot("detailed-bt-single-run");
   await clickAriaLabel("Close Detailed BT");
-  await waitExpression(`Boolean(document.querySelector('[aria-labelledby="hidden-bt-title"]')) || (([...document.querySelectorAll(".research-portfolio .strategy-card")].find((item)=>item.textContent.includes("Hidden BT")))?.click(), false)`, "open Hidden BT");
+  await waitExpression(`Boolean(document.querySelector('[aria-labelledby="hidden-bt-title"]')) || (([...document.querySelectorAll(".research-portfolio .research-tool-card")].find((item)=>item.textContent.includes("Hidden BT")))?.click(), false)`, "open Hidden BT");
   await waitExpression(`(window.__RULETRADE_BROWSER_REQUESTS__??[]).some((item)=>item.url==='/api/v2/research-experiments/hidden-policies')`, "Hidden BT policy request");
   await waitSelector('[aria-label="Server-owned holdout policy"]');
   await setControlValue("Hidden values", "QQQ, SPY");
@@ -372,7 +360,7 @@ try {
   if (!hiddenJourney.requests.some((item) => item.url === "/api/v2/revisions/revision-catalog-mvp/research-experiments/hidden" && item.method === "POST") || !hiddenJourney.body.includes("SELECTED CANDIDATE #1") || !hiddenJourney.body.includes("4% calibration") || !hiddenJourney.body.includes("10%") || !hiddenJourney.body.includes("8%") || !hiddenJourney.body.includes("6%") || !hiddenJourney.body.includes("$106,000")) throw new Error(`Hidden BT browser journey failed: ${JSON.stringify(hiddenJourney)}`);
   await screenshot("hidden-bt-parameter-selection");
   await clickAriaLabel("Close Hidden BT");
-  await waitExpression(`Boolean(document.querySelector('[aria-labelledby="research-tests-title"]')) || (([...document.querySelectorAll(".research-portfolio .strategy-card")].find((item)=>item.textContent.includes("Tests")))?.click(), false)`, "open Tests");
+  await waitExpression(`Boolean(document.querySelector('[aria-labelledby="research-tests-title"]')) || (([...document.querySelectorAll(".research-portfolio .research-tool-card")].find((item)=>item.textContent.includes("Tests")))?.click(), false)`, "open Tests");
   await waitExpression(`(window.__RULETRADE_BROWSER_REQUESTS__??[]).some((item)=>item.url==='/api/v2/research-experiments/robustness-policies')`, "Robustness policy request");
   await waitSelector('[aria-label="Server-owned robustness policy"]');
   await waitExpression(`Boolean([...document.querySelectorAll('button')].find((item)=>item.textContent==='Run Robustness'&&!item.disabled))`, "enabled Robustness action");
@@ -521,5 +509,13 @@ try {
 } finally {
   socket?.close();
   await Promise.all([stopProcess(vite), stopProcess(chrome)]);
-  await removeChromeProfile(chromeUserDataDir);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    try {
+      await rm(chromeUserDataDir, { recursive: true, force: true });
+      break;
+    } catch (error) {
+      if (attempt === 7 || !["ENOTEMPTY", "EBUSY", "EPERM"].includes(error?.code)) throw error;
+      await sleep(250 * (attempt + 1));
+    }
+  }
 }
