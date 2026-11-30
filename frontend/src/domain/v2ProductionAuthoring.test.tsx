@@ -189,7 +189,9 @@ describe("mounted v2 production editor", () => {
     expect(markup).toContain('data-production-builder-shell="true"');
     expect(markup).toContain('data-builder-generation="canvas-v1"');
     expect(markup).toContain("Choose 2 assets");
-    expect(markup).toContain("Group · 3 assets");
+    expect(markup).toContain("Investment · QQQ, VGT, SOXX");
+    expect(markup).toContain("Single asset");
+    expect(markup).toContain("Asset + timing");
     expect(markup).not.toContain('aria-label="Semantic Inspector"');
     expect(markup).not.toContain("Event semantics");
     expect(markup).not.toContain("State semantics");

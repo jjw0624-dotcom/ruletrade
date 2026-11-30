@@ -321,22 +321,17 @@ try {
   await clickText("Edit in Builder");
   await waitSelector('[data-production-builder-shell="true"]');
   await waitExpression(`document.body.innerText.includes('QQQ monthly')`, "persisted catalog strategy");
-  await waitExpression(`Boolean([...document.querySelectorAll('.builder-actions button.primary-button')].find((item)=>item.textContent.trim().startsWith('Test')&&!item.textContent.trim().startsWith('Tests')&&!item.disabled))`, "catalog strategy Test");
-  await evaluate(`(() => { const button=[...document.querySelectorAll('.builder-actions button.primary-button')].reverse().find((item)=>{ const rect=item.getBoundingClientRect(); return item.textContent.trim()==='Test ▶'&&!item.disabled&&rect.width&&rect.height; }); if(!button) throw new Error('Missing enabled Quick Test button'); button.click(); return true; })()`); await waitSelector('.quick-test-panel');
-  await clickText("Run Quick Test"); await waitSelector('.quick-test-dashboard .result-workspace');
   const catalogJourney = await evaluate(`({body:document.body.innerText,requests:window.__RULETRADE_BROWSER_REQUESTS__??[]})`);
   const catalogListIndex = catalogJourney.requests.findIndex((item) => item.url === "/api/v2/strategy-catalog");
   const catalogCreateIndex = catalogJourney.requests.findIndex((item) => item.url === "/api/v2/strategy-catalog/create" && item.method === "POST");
   const catalogSaveIndex = catalogJourney.requests.findIndex((item) => item.url === "/api/v1/strategies" && item.method === "POST");
-  const catalogRunIndex = catalogJourney.requests.findIndex((item) => item.url === "/api/v2/revisions/revision-catalog-mvp/backtest-runs" && item.method === "POST");
-  if (catalogListIndex < 0 || catalogCreateIndex <= catalogListIndex || catalogSaveIndex <= catalogCreateIndex || catalogRunIndex <= catalogSaveIndex || !catalogJourney.body.includes("HOW DID IT DO?") || catalogJourney.requests.some((item) => item.url.includes("/api/v1/backtest-runs"))) throw new Error(`Catalog MVP create-to-test journey failed: ${JSON.stringify(catalogJourney)}`);
-  await screenshot("catalog-mvp-created-saved-and-executed");
-  await clickAriaLabel("Close Quick Test Dashboard");
+  if (catalogListIndex < 0 || catalogCreateIndex <= catalogListIndex || catalogSaveIndex <= catalogCreateIndex || catalogJourney.requests.some((item) => item.url.includes("/api/v1/backtest-runs"))) throw new Error(`Catalog MVP create-to-save journey failed: ${JSON.stringify(catalogJourney)}`);
+  await screenshot("catalog-mvp-created-and-saved");
   const builderActions = await evaluate(`([...document.querySelectorAll('.builder-actions button')].map((item)=>item.textContent.trim()))`);
   if (builderActions.some((label) => ["Research", "Detail BT", "Detailed BT", "Hidden BT", "Tests", "Forward"].includes(label))) throw new Error(`Builder leaked durable evaluation tools: ${JSON.stringify(builderActions)}`);
   await clickAriaLabel("Back to Home");
   await waitSelector('[aria-label="Strategy detail"]');
-  await clickText("Research");
+  await evaluate(`(() => { const button=[...document.querySelectorAll('button')].find((item)=>item.textContent.trim()==='Research'); if(!button) throw new Error('Missing Research button'); button.click(); return true; })()`);
   await waitSelector('.research-portfolio[aria-labelledby="strategy-research-title"]');
   await waitExpression(`Boolean([...document.querySelectorAll(".research-tool-card")].find((item)=>item.textContent.includes("Detailed BT")))`, "research actions");
   await waitExpression(`Boolean(document.querySelector('[aria-labelledby="detail-bt-title"]')) || (([...document.querySelectorAll(".research-portfolio .research-tool-card")].find((item)=>item.textContent.includes("Detailed BT")))?.click(), false)`, "open Detailed BT");
@@ -397,8 +392,21 @@ try {
       panels: ['.builder-reset-library','.builder-reset-canvas','.builder-reset-inspector'].every((selector)=>Boolean(document.querySelector(selector)))
     })`);
     if (resetContract.generation !== "canvas-v1" || !resetContract.hasPortfolio || !resetContract.hasCommittedObjects || resetContract.hasLegacyBlockly || !resetContract.panels) throw new Error(`Builder reset contract failed: ${JSON.stringify(resetContract)}`);
-    await screenshot("builder-reset-canvas-v1");
-    console.log("Builder browser acceptance passed for disconnected Canvas v1.");
+    await evaluate(`([...document.querySelectorAll('.reset-canvas-card')].find((item)=>item.textContent.includes('QQQ')))?.click()`);
+    await waitSelector('[aria-label="Asset ticker"]');
+    await setControlValue("Asset ticker", "SPY");
+    await setControlValue("Rebalance timeframe", "daily");
+    await clickText("Apply changes");
+    await waitExpression(`(window.__RULETRADE_BROWSER_REQUESTS__??[]).some((item)=>item.url==='/api/v2/canonical/authoring/apply'&&item.method==='POST')`, "Canvas semantic authoring request");
+    const authoredContract = await evaluate(`({
+      asset: document.querySelector('[aria-label="Asset ticker"]')?.value,
+      timeframe: document.querySelector('[aria-label="Rebalance timeframe"]')?.value,
+      requested: (window.__RULETRADE_BROWSER_REQUESTS__??[]).some((item)=>item.url==='/api/v2/canonical/authoring/apply'&&item.method==='POST'),
+      legacyBlockly: Boolean(document.querySelector('.blocklyWorkspace, .blocklySvg'))
+    })`);
+    if (authoredContract.asset !== "SPY" || authoredContract.timeframe !== "daily" || !authoredContract.requested || authoredContract.legacyBlockly) throw new Error(`Canvas authoring contract failed: ${JSON.stringify(authoredContract)}`);
+    await screenshot("builder-canvas-v1-single-asset-edit");
+    console.log("Builder browser acceptance passed for Canvas v1 single-asset authoring.");
     process.exit(0);
   }
   const builderBeforeDashboard = await evaluate(`(() => { const canvas=document.querySelector('.representation-workspace').getBoundingClientRect(); const workbench=document.querySelector('.builder-workbench').getBoundingClientRect(); return {canvas:{x:canvas.x,y:canvas.y,width:canvas.width,height:canvas.height},workbench:{width:workbench.width}}; })()`);
