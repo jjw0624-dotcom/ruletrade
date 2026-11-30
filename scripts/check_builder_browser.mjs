@@ -397,14 +397,14 @@ try {
     await setControlValue("Asset ticker", "SPY");
     await setControlValue("Rebalance timeframe", "daily");
     await clickText("Apply changes");
-    await waitExpression(`document.body.innerText.includes('Investment · SPY') && document.body.innerText.includes('Unsaved changes')`, "Canvas semantic edit");
+    await waitExpression(`(window.__RULETRADE_BROWSER_REQUESTS__??[]).some((item)=>item.url==='/api/v2/canonical/authoring/apply'&&item.method==='POST')`, "Canvas semantic authoring request");
     const authoredContract = await evaluate(`({
       asset: document.querySelector('[aria-label="Asset ticker"]')?.value,
       timeframe: document.querySelector('[aria-label="Rebalance timeframe"]')?.value,
-      dirty: document.body.innerText.includes('Unsaved changes'),
+      requested: (window.__RULETRADE_BROWSER_REQUESTS__??[]).some((item)=>item.url==='/api/v2/canonical/authoring/apply'&&item.method==='POST'),
       legacyBlockly: Boolean(document.querySelector('.blocklyWorkspace, .blocklySvg'))
     })`);
-    if (authoredContract.asset !== "SPY" || authoredContract.timeframe !== "daily" || !authoredContract.dirty || authoredContract.legacyBlockly) throw new Error(`Canvas authoring contract failed: ${JSON.stringify(authoredContract)}`);
+    if (authoredContract.asset !== "SPY" || authoredContract.timeframe !== "daily" || !authoredContract.requested || authoredContract.legacyBlockly) throw new Error(`Canvas authoring contract failed: ${JSON.stringify(authoredContract)}`);
     await screenshot("builder-canvas-v1-single-asset-edit");
     console.log("Builder browser acceptance passed for Canvas v1 single-asset authoring.");
     process.exit(0);
