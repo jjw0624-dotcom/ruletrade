@@ -1269,3 +1269,26 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .reset-form-note span { font-size: 13px; line-height: 1.45; }
 .reset-canvas-card.semantic { border-style: dashed; background: #f4f7f5; }
 .builder-reset-empty .primary-button { margin-top: 8px; }
+
+/* V2 workspace: panels participate in layout and never obscure the canvas. */
+.builder-reset-body { grid-template-columns: 240px minmax(0,1fr) 300px; position: relative; }
+.builder-reset-body.library-collapsed { grid-template-columns: 0 minmax(0,1fr) 300px; }
+.builder-reset-body.inspector-collapsed { grid-template-columns: 240px minmax(0,1fr) 0; }
+.builder-reset-body.library-collapsed.inspector-collapsed { grid-template-columns: 0 minmax(0,1fr) 0; }
+.library-collapsed .builder-reset-library, .inspector-collapsed .builder-reset-inspector { visibility: hidden; padding: 0; border: 0; overflow: hidden; }
+.builder-reset-inspector { position: static; width: auto; min-width: 0; box-shadow: none; }
+.builder-reset-library { min-width: 0; }
+.builder-reset-canvas { padding: 0; }
+.reset-canvas-controls { position: sticky; top: 16px; z-index: 2; display: flex; justify-content: center; gap: 4px; width: max-content; max-width: 100%; margin: 16px auto; padding: 5px; border: 1px solid #d7ded9; border-radius: 12px; background: #fff; box-shadow: 0 5px 20px #14342612; }
+.reset-canvas-controls button { border: 0; border-radius: 7px; padding: 8px 10px; background: transparent; color: #435b4d; cursor: pointer; }
+.reset-canvas-controls button[aria-pressed="true"] { background: #eaf3ed; color: #185238; }
+.reset-canvas-controls button:focus-visible { outline: 2px solid #257352; }
+.reset-canvas-scene { min-height: 600px; padding: 48px; }
+.reset-library-item:disabled { opacity: .5; cursor: not-allowed; }
+@media(max-width: 1100px) {
+ .builder-reset-body { grid-template-columns: 190px minmax(0,1fr) 260px; }
+ .builder-reset-body.library-collapsed { grid-template-columns: 0 minmax(0,1fr) 260px; }
+ .builder-reset-body.inspector-collapsed { grid-template-columns: 190px minmax(0,1fr) 0; }
+ .builder-reset-toolbar { gap: 8px; padding: 10px; grid-template-columns: auto minmax(100px,1fr) auto auto; }
+ .reset-canvas-scene { padding: 28px; }
+}
