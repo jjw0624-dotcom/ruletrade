@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { CanonicalStrategyV2 } from "../domain/canonicalV2";
 import { describeProgramStatement } from "../domain/v2Semantics";
+import { isProgramBootstrap } from "../domain/productSemantics";
 
 interface ResetCanvasProps {
   canonical: CanonicalStrategyV2;
@@ -25,7 +26,7 @@ type CanvasSelection =
 
 export function BuilderResetCanvas({ canonical, dirty, status, message, onHome, save, undo, redo, canUndo, canRedo, run, testPanel, onCloseTestPanel }: ResetCanvasProps) {
   const [selected, setSelected] = useState<CanvasSelection>({ kind: "portfolio", id: "portfolio" });
-  const statements = canonical.program?.statements ?? [];
+  const statements = (canonical.program?.statements ?? []).filter((statement) => !isProgramBootstrap(statement));
   const selectedGroup = selected.kind === "group" ? canonical.definitions.groups.find((item) => item.id === selected.id) : null;
   const selectedStatement = selected.kind === "statement" ? statements.find((item) => item.semantic_id === selected.id) : null;
   const assetsById = useMemo(() => new Map(canonical.definitions.asset_sets.map((item) => [item.id, item.assets])), [canonical.definitions.asset_sets]);
